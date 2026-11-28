@@ -57,14 +57,15 @@ const VOUCHER_FIELDS: Field[] = [
   { key: "taxable", label: "Neto gravado", required: true, aliases: ["neto gravado total", "importe neto gravado", "imp neto gravado"] },
   { key: "untaxed", label: "Neto no gravado", required: true, aliases: ["importe neto no gravado", "imp neto no gravado"] },
   { key: "exempt", label: "Exento", required: true, aliases: ["op. exentas", "importe exento", "operaciones exentas", "imp op exentas"] },
-  { key: "vat", label: "IVA total", required: true, aliases: ["total iva", "iva", "importe iva"] },
+  { key: "vat", label: "IVA total", required: true, aliases: ["total iva", "iva", "importe iva", "imp iva", "importe total iva", "imp total iva"] },
   { key: "other_taxes", label: "Otros tributos", required: true, aliases: ["importe otros tributos", "imp otros tributos"] },
   { key: "total", label: "Importe total", required: true, aliases: ["imp total", "total comprobante"] },
+  ...VAT_RATES.map(([key,rate]):Field=>({key:`taxable_rate_${key}`,label:`Neto gravado IVA ${rate.replace('.',',')} %`,required:false,aliases:[`neto gravado iva ${rate}%`,`neto gravado al ${rate}%`,`neto gravado ${rate}%`,`importe neto gravado iva ${rate}%`,`neto gravado iva ${Number(rate).toFixed(2)}%`]})),
   ...VAT_RATES.map(([key, rate]): Field => ({
     key: `vat_rate_${key}`,
     label: `IVA ${rate.replace(".", ",")} %`,
     required: false,
-    aliases: [`iva ${rate.replace(".", ",")}%`, `importe iva ${rate}%`],
+    aliases: [`iva ${rate.replace(".", ",")}%`, `importe iva ${rate}%`, `imp iva ${rate}%`, `iva al ${rate}%`, `iva ${Number(rate).toFixed(2)}%`],
   })),
 ];
 
@@ -130,6 +131,8 @@ export function suggestMapping(kind: ImportKind, headers: string[]): ColumnMappi
   });
   const mapping = Object.fromEntries(hints.filter(([, column]) => hints.filter(([, other]) => other === column).length === 1));
   if(kind==='accounts' && normalized.includes('rama') && normalized.includes('activo') && normalized.filter(h=>h==='kind').length===1) mapping.kind=normalized.indexOf('kind');
+  // -1 is a reserved mapping for sums of explicitly mapped amount columns.
+  for(const field of ['vat','taxable'])if(kind!=='accounts'&&mapping[field]===undefined&&Object.keys(mapping).some(key=>key.startsWith(`${field}_rate_`)))mapping[field]=-1;
   return mapping;
 }
 
@@ -198,6 +201,7 @@ function decimalValue(input: string, format: DecimalFormat, scale: number, numer
 }
 
 const asUnits = (value: string) => BigInt(value.replace(".", ""));
+function fromUnits(value:bigint){const negative=value<0n;const digits=(negative?-value:value).toString().padStart(3,'0');return `${negative?'-':''}${digits.slice(0,-2)}.${digits.slice(-2)}`;}
 const cleanDigits = (value: string) => value.replace(/^0+(?=\d)/, "");
 const MONEY_FIELDS = ["taxable", "untaxed", "exempt", "vat", "other_taxes", "total"] as const;
 type MoneyField = (typeof MONEY_FIELDS)[number];
@@ -231,7 +235,7 @@ function parseVoucher(
   row: SourceRow,
   mapping: ColumnMapping,
   issue: Issue,
-  options: { month?: string; decimal?: DecimalFormat }
+  options: { month?: string; decimal?: DecimalFormat;reportedVatColumn?:number;reportedTaxableColumn?:number }
 ): ImportVoucher {
   const pick = (key: string) => cellText(row, mapping, key);
   const date = fullDate(pick("date")) ?? "";
@@ -275,7 +279,7 @@ function parseVoucher(
     issue("exchange_rate", currency === "ARS" ? "El tipo de cambio en ARS debe ser 1." : "El tipo de cambio debe ser mayor que cero.");
   }
 
-  const money = Object.fromEntries(MONEY_FIELDS.map((field) => [field, amount(field)])) as Record<MoneyField, string | null>;
+  const money = Object.fromEntries(MONEY_FIELDS.map((field) => [field, (field==='vat'||field==='taxable')&&mapping[field]===-1?null:amount(field)])) as Record<MoneyField, string | null>;
   const vatBreakdown = Object.fromEntries(VAT_RATES.flatMap(([key, rate]) => {
     const field = `vat_rate_${key}`;
     if (!pick(field)) return [];
@@ -283,9 +287,22 @@ function parseVoucher(
     return value ? [[rate, value]] : [];
   }));
 
+  const taxableBreakdown=Object.fromEntries(VAT_RATES.flatMap(([key,rate])=>{const field=`taxable_rate_${key}`;if(!pick(field))return [];const value=amount(field);return value?[[rate,value]]:[];}));
+  for(const [field,breakdown,reported] of [['vat',vatBreakdown,options.reportedVatColumn],['taxable',taxableBreakdown,options.reportedTaxableColumn]] as const){
+    if(mapping[field]!==-1)continue;
+    const label=field==='vat'?'IVA total':'neto gravado total';
+    if(!Object.keys(breakdown).length){issue(field,`Faltan importes por alícuota para sumar ${label}. Asigná el total del archivo o verificá sus columnas.`);continue;}
+    money[field]=fromUnits(Object.values(breakdown).reduce((sum,value)=>sum+asUnits(value),0n));
+    if(reported!==undefined&&(row.cells[reported]??'').trim()){
+      try{if(row.invalidCells?.includes(reported))throw new Error('Fórmula en total.');const value=decimalValue(row.cells[reported],options.decimal??'auto',2,!!row.numericCells?.includes(reported));if(asUnits(value)!==asUnits(money[field]!))issue(field,`El ${label} informado en el archivo no coincide con la suma de las alícuotas. Revisá el original antes de importar.`);}
+      catch{issue(field,`No se pudo validar el ${label} informado del archivo. Revisá el original.`);}
+    }
+  }
+  if(money.taxable&&Object.keys(taxableBreakdown).length&&Object.values(taxableBreakdown).reduce((sum,value)=>sum+asUnits(value),0n)!==asUnits(money.taxable))issue('taxable','La suma de las bases por alícuota debe coincidir con el neto gravado total.');
+
   if (MONEY_FIELDS.every((field) => money[field] !== null)) {
     const sum = MONEY_FIELDS.slice(0, -1).reduce((net, field) => net + asUnits(money[field]!), 0n);
-    if (sum !== asUnits(money.total!)) issue("total", "El total debe coincidir con netos, exento, IVA y otros tributos.");
+    if (sum !== asUnits(money.total!)) issue("total", `El total debe coincidir con netos, exento, IVA y otros tributos. Suma leída: ${fromUnits(sum)}; total del archivo: ${money.total}; diferencia: ${fromUnits(asUnits(money.total!)-sum)}.`);
   }
   if (money.vat && Object.keys(vatBreakdown).length &&
     Object.values(vatBreakdown).reduce((total, value) => total + asUnits(value), 0n) !== asUnits(money.vat)) {
@@ -375,6 +392,10 @@ export function previewImport(
   for (const field of fields) {
     const column = metaValue(mapping, field.key);
     if (column === undefined && !field.required) continue;
+    if(kind!=='accounts'&&['vat','taxable'].includes(field.key)&&column===-1){
+      if(!VAT_RATES.some(([key])=>metaValue(mapping,`${field.key}_rate_${key}`)!==undefined))result.issues.push({row:0,field:field.key,severity:'error',message:`Asigná al menos una columna de importes por alícuota para obtener ${field.label}.`});
+      continue;
+    }
     if (column === undefined || !Number.isInteger(column) || column < 0 || column >= table.headers.length) {
       result.issues.push({ row: 0, field: field.key, severity: "error", message: `Asigná una columna para ${field.label}.` });
     } else if (assigned.has(column)) {
@@ -389,6 +410,9 @@ export function previewImport(
 
   const seen = new Map<string, { payload: string; row: number }>();
   const accounts = new Map<string, { account: ImportAccount; row: number }>();
+  const reportedMapping=kind==='accounts'?{}:suggestMapping(kind,table.headers);
+  const reportedVatColumn=reportedMapping.vat!==undefined&&reportedMapping.vat>=0?reportedMapping.vat:undefined;
+  const reportedTaxableColumn=reportedMapping.taxable!==undefined&&reportedMapping.taxable>=0?reportedMapping.taxable:undefined;
   for (const row of table.rows) {
     const issue: Issue = (field, message, severity = "error") => result.issues.push({ row: row.row, field, severity, message });
     const before = result.issues.length;
@@ -400,7 +424,7 @@ export function previewImport(
     }
     if (result.issues.length > before) continue;
     const account = kind === "accounts" ? parseAccount(row, mapping, issue) : null;
-    const voucher = kind === "accounts" ? null : parseVoucher(kind, row, mapping, issue, options);
+    const voucher = kind === "accounts" ? null : parseVoucher(kind, row, mapping, issue, {...options,reportedVatColumn,reportedTaxableColumn});
     if (result.issues.slice(before).some(({ severity }) => severity === "error")) continue;
 
     const identity = account ? account.code : voucherIdentity(voucher!);

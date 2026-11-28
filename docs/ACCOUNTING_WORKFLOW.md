@@ -48,3 +48,9 @@ Este directorio/documentación no modifica maestros ni asientos del núcleo rela
 ## Presentaciones y alcance externo
 
 Se prepara el papel y el resumen: no se descarga automáticamente de ARCA ni se presentan DDJJ. IVA corresponde a ARCA; IIBB local a Rentas Tucumán y TEM al municipio configurado. Conservar acuses y comprobantes. Tampoco se confirma importación en Xubio al descargar un XLS: importar y volver a comparar con reportes actualizados. No se afirma aceptación de una importación real ni auditoría de VIG.IA en producción.
+
+## Área propia de clientes y proveedores (28/11/2026)
+
+**Clientes y proveedores** (`/cartera`) tiene acceso visible desde la portada y el menú de la empresa. Reúne búsqueda por CUIT/nombre, filtro cliente/proveedor, apertura, comprobantes, cancelaciones y saldo hasta el período seleccionado. Utiliza `currentAccounts` y `partyLedger`, sin un motor de saldos independiente. El detalle muestra referencias, medio de pago y Debe/Haber según la naturaleza: cliente deudora y proveedor acreedora, con saldo positivo como importe por cobrar/pagar. Se exportan cartera y movimientos en CSV de trabajo.
+
+Los CUIT ya presentes en movimientos se muestran aunque no estén en el directorio; pueden incorporarse expresamente y guardarse en el mismo archivo permanente de configuración. El área no duplica el maestro ni vuelve a pedirlo mensualmente. Un CUIT con ambos roles se presenta por separado, sin compensar su crédito/deuda. Inactivar un contacto conserva sus movimientos. «Administrar directorio permanente» permite alta, modificación e importación; sigue disponible desde Configuración para conservar el circuito previo. Los enlaces de aperturas y cobros/pagos utilizan los formularios contables existentes. Las operaciones en otras monedas quedan advertidas, sin sumarlas a saldos de la moneda de la empresa.

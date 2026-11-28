@@ -92,3 +92,9 @@ test('sin acceso a la empresa no consulta ni ofrece respaldos permanentes',async
  mocks.fail=true;expect((await listWorkspaceDocuments(companyId)).ok).toBe(false);
  expect(mocks.filters.some(f=>f.table==='documents')).toBe(false);
 });
+
+test('el servidor valida y confirma IVA sumado por alícuotas con 10,5 %',async()=>{
+ const file=new File(['date;receipt_type;point_of_sale;receipt_number;counterparty_cuit;counterparty_name;currency;exchange_rate;taxable;untaxed;exempt;other_taxes;IVA 21%;IVA 10,5%;total\n2026-11-05;001;1;705;30711111111;Proveedor sintetico;ARS;1;100;0;0;0;0;10.50;110.50'],'arca-alicuotas.csv',{type:'text/csv'}),table=await readSource(await file.arrayBuffer(),file.name),mapping=suggestMapping('purchases',table.headers);
+ expect(mapping.vat).toBe(-1);const form=new FormData();form.set('file',file);form.set('context',JSON.stringify({companyId,periodId,kind:'purchases',mapping,decimal:'point'}));
+ expect((await confirmWorkspaceImport(form)).ok).toBe(true);expect(mocks.rpc).toHaveBeenCalledWith('confirm_import',expect.objectContaining({normalized_rows:[expect.objectContaining({vat:'10.50',total:'110.50',vat_breakdown:{'21':'0.00','10.5':'10.50'}})]}));
+});

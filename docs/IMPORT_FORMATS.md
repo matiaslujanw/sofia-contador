@@ -118,3 +118,13 @@ Compatibilidad con el archivo existente: documentos/imports aún exigen un perí
 ## Auditoría mensual de Xubio
 
 Nuevo apartado por empresa/mes para Diario detallado o listado manual, Mayor y Sumas y Saldos, cruce de fuentes y generación controlada de XLS. El listado manual sin líneas no habilita exportación. Ver formatos, créditos firmados, alcance, persistencia y limitaciones en [Auditoría de Xubio](XUBIO_AUDIT.md).
+
+## IVA 10,5 %, 21 % y bases por alícuota (28/11/2026)
+
+El importador utiliza importes informados, sin calcular un IVA fijo del 21 %. Reconoce columnas de importes de IVA y neto gravado por alícuota (0; 2,5; 5; 10,5; 21; 27), con variantes decimales y «IVA al …». Se agregan alias de IVA total como «Imp. IVA». Si no hay una columna de total reconocida y sí hay componentes por alícuota, propone su suma exacta en centavos. Cada importe conserva el signo informado y las notas siguen requiriendo signos coherentes.
+
+En la asignación de IVA total y Neto gravado puede elegirse «Sumar importes informados por alícuota». «Usar totales de todas las alícuotas» recupera las columnas reconocidas de bases/IVA y vuelve a calcular su suma; requiere revisar nuevamente la vista previa. Permite corregir el caso de haber seleccionado únicamente la base o el IVA correspondiente al 21 %, cuando también hay comprobantes al 10,5 %. El original no se modifica, se mantiene el desglose de IVA y el servidor repite el cálculo antes de confirmar.
+
+La suma requiere columnas asignadas y valores verificables. Los totales explícitos reconocidos en el original se contrastan con los componentes incluso al elegir suma: no se ignora un total informado contradictorio. Se mantienen controles de fecha, CUIT propietario, dirección, duplicados, fórmulas, signos y exactitud del total del comprobante. Una diferencia real de un centavo sigue bloqueada; no se reparte ni altera un importe para forzar igualdad. La observación muestra suma leída, total y diferencia. Junto a la confirmación se explica por qué la casilla/botón están bloqueados.
+
+Pruebas sintéticas de tres comprobantes, dos al 21 % y uno al 10,5 %; total combinado de una factura con ambas tasas; suma de bases; contradicción con total declarado y diferencia real de un centavo. No se recibió en esta entrega el Excel concreto del fallo reportado: se comprobó el escenario con el mensaje y la alícuota indicados por la usuaria, sin afirmar una inspección del original ni compatibilidad con otros encabezados no verificados.

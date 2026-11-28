@@ -43,7 +43,7 @@ export function StudyDashboard() {
 const occasionalTools = [
   {title:'Plan de cuentas',section:'cuentas',icon:ListTree},
   {title:'Vencimientos fiscales · IVA, IIBB y TEM',section:'calendario',icon:CalendarClock},
-  {title:'Clientes y proveedores',section:'contabilidad',tab:'current',icon:Building2},
+  {title:'Clientes y proveedores',section:'cartera',icon:Building2},
   {title:'Caja y bancos',section:'contabilidad',tab:'cash',icon:Landmark},
   {title:'Impuestos y sueldos',section:'contabilidad',tab:'accrual',icon:ReceiptText},
   {title:'Conciliación bancaria',section:'contabilidad',tab:'reconciliation',icon:Landmark},
@@ -69,7 +69,7 @@ export function CompanyHome() {
     <section className="company-overview">
       <span className="avatar company-hero-avatar" aria-hidden="true">{initials(companyName(company))}</span>
       <Heading title={companyName(company)} description={`CUIT ${cuitLabel(company.cuit)} · ${monthLabel(month,locale)}`}
-        actions={<Link className="button button-secondary" href={href('datos')}>Configuración de empresa</Link>}/>
+        actions={<><Link className="button button-secondary" href={href('cartera')}>Clientes y proveedores</Link><Link className="button button-secondary" href={href('datos')}>Configuración de empresa</Link></>}/>
     </section>
     {!period&&<section className="notice">Este mes todavía no está iniciado. <Link className="text-button" href={href('cierre')}>Iniciar período</Link></section>}
     {period?.status==='closed'&&<p className="notice">Período cerrado: podés consultar sus registros. Para modificarlos se requiere la reapertura desde Checklist y cierre.</p>}

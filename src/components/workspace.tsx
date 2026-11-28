@@ -198,6 +198,7 @@ export function Workspace({ initial, section, mode, email, month, today, company
       <nav aria-label="Navegación principal" className="nav-groups">
         {company && <Link className="text-button" href={href("inicio", { companyId: undefined })} onClick={close}>← Todas las empresas</Link>}
         {company&&<Link className="nav-link" aria-current={section==='datos'?'page':undefined} href={href('datos')} onClick={close}><Settings size={18}/>Configuración de empresa</Link>}
+        {company&&<Link className="nav-link" aria-current={section==='cartera'?'page':undefined} href={href('cartera')} onClick={close}><Building2 size={18}/>Clientes y proveedores</Link>}
         <ul className="nav-list" aria-label={company ? 'Trabajo mensual' : 'Estudio'}>
           {(company ? monthlyNav : [{id:'inicio' as const,label:'Empresas',icon:Building2}]).map(({id,label,icon:Icon}) =>
             <li key={id}><Link className="nav-link" aria-current={section===id?'page':undefined} href={href(id,{},id==='contabilidad'?{tipo:'cash'}:undefined)} onClick={close}>
@@ -234,6 +235,7 @@ export function Workspace({ initial, section, mode, email, month, today, company
   const view = (() => {
     if (!organization) return <SettingsPage />;
     switch (section) {
+      case "cartera":return <CompanySetupPage directoryOnly key={`${company?.id}-${month}`}/>;
       case "datos":return <CompanySetupPage key={company?.id}/>;
       case "fiscal":return <FiscalWorkPage key={`${company?.id}-${month}`}/>;
       case 'nucleo':case 'diario':case 'mayor':case 'balance':return <CorePage view={section} key={`${company?.id}-${month}-${section}`}/>;

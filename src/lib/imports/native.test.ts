@@ -31,3 +31,39 @@ test('ARCA reconoce título, CUIT propietario, tipos numéricos e IVA y bloquea 
  expect(wrong.issues).toContainEqual(expect.objectContaining({field:'direction',severity:'error'}));
  expect(wrong.vouchers).toEqual([]);
 });
+
+test('ARCA suma importes de IVA 21 y 10,5 por fila cuando el archivo no trae total IVA',async()=>{
+ const table=await workbook([
+ ['Mis Comprobantes Recibidos - CUIT 30719990017'],
+ ['Fecha','Tipo','Punto de Venta','Número Desde','Número Hasta','Nro. Doc. Emisor','Denominación Emisor','Tipo Cambio','Moneda','Neto Gravado Total','Neto No Gravado','Op. Exentas','Otros Tributos','IVA 21%','IVA al 10,5%','Imp. Total'],
+ ['05/07/2026','1 - Factura A',1,101,101,'30711111111','Proveedor A',1,'$',100,0,0,0,21,0,121],
+ ['06/07/2026','1 - Factura A',1,102,102,'30711111111','Proveedor A',1,'$',200,0,0,0,42,0,242],
+ ['07/07/2026','1 - Factura A',1,103,103,'30711111111','Proveedor A',1,'$',100,0,0,0,0,10.5,110.5],
+ ]);
+ const mapping=suggestMapping('purchases',table.headers);expect(mapping.vat).toBe(-1);
+ const result=previewImport('purchases',table,mapping,{month:'2026-07'});expect(result.issues).toEqual([]);expect(result.vouchers.map(v=>v.vat)).toEqual(['21.00','42.00','10.50']);expect(result.vouchers[2].vat_breakdown).toEqual({'21':'0.00','10.5':'10.50'});
+ table.rows[2].cells[15]='110.51';const invalid=previewImport('purchases',table,mapping,{month:'2026-07'});expect(invalid.vouchers).toHaveLength(2);expect(invalid.issues).toContainEqual(expect.objectContaining({field:'total',message:expect.stringContaining('diferencia: 0.01')}));
+});
+
+test('una factura puede informar varias alícuotas y la suma no reemplaza un total IVA contradictorio',async()=>{
+ const table=await workbook([
+ ['Mis Comprobantes Recibidos - CUIT 30719990017'],
+ ['Fecha','Tipo','Punto de Venta','Número Desde','Número Hasta','Nro. Doc. Emisor','Denominación Emisor','Tipo Cambio','Moneda','Neto Gravado Total','Neto No Gravado','Op. Exentas','Otros Tributos','IVA 21%','IVA 10,50%','Imp. Total','Imp. IVA'],
+ ['05/07/2026','1 - Factura A',1,101,101,'30711111111','Proveedor A',1,'$',200,0,0,0,21,10.5,231.5,31.5],
+ ]);
+ const mapping=suggestMapping('purchases',table.headers);expect(mapping.vat).toBe(16);
+ expect(previewImport('purchases',table,mapping,{month:'2026-07'}).vouchers[0].vat).toBe('31.50');
+ const sum={...mapping,vat:-1};expect(previewImport('purchases',table,sum,{month:'2026-07'}).issues).toEqual([]);
+ table.rows[0].cells[16]='21';expect(previewImport('purchases',table,sum,{month:'2026-07'}).issues).toContainEqual(expect.objectContaining({field:'vat',message:expect.stringContaining('IVA total informado')}));
+ const noRates:Record<string,number>={...sum};delete noRates.vat_rate_21;delete noRates.vat_rate_10_5;expect(previewImport('purchases',table,noRates).issues).toContainEqual(expect.objectContaining({field:'vat',row:0,severity:'error'}));
+});
+
+test('suma las bases de 21 y 10,5 sin tomar únicamente el neto de IVA 21',async()=>{
+ const table=await workbook([
+ ['Mis Comprobantes Recibidos - CUIT 30719990017'],
+ ['Fecha','Tipo','Punto de Venta','Número Desde','Número Hasta','Nro. Doc. Emisor','Denominación Emisor','Tipo Cambio','Moneda','Neto Gravado IVA 21%','Neto Gravado IVA 10,5%','Neto No Gravado','Op. Exentas','Otros Tributos','IVA 21%','IVA 10,5%','Imp. Total'],
+ ['05/07/2026','1 - Factura A',1,101,101,'30711111111','Proveedor mixto',1,'$',100,100,0,0,0,21,10.5,231.5],
+ ]),mapping=suggestMapping('purchases',table.headers);
+ expect(mapping.taxable).toBe(-1);expect(mapping.vat).toBe(-1);
+ const preview=previewImport('purchases',table,mapping,{month:'2026-07'});expect(preview.issues).toEqual([]);expect(preview.vouchers[0]).toMatchObject({taxable:'200.00',vat:'31.50',total:'231.50'});
+});

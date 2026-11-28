@@ -143,6 +143,7 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
           onChange={(event) => assignColumn(key, event.target.value)}
         >
           <option value="">{required ? "Asignar columna" : "Sin asignar"}</option>
+          {['vat','taxable'].includes(key)&&kind!=='accounts'&&<option value={-1}>Sumar importes informados por alícuota</option>}
           {table?.headers.map((header, index) => (
             <option key={index} value={index}>{index + 1} · {header || "Sin encabezado"}</option>
           ))}
@@ -151,6 +152,9 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
     );
   }
 
+  function useVatBreakdown(){if(!table||kind==='accounts')return;const hints=suggestMapping(kind,table.headers),rates=Object.fromEntries(Object.entries(hints).filter(([key])=>key.startsWith('vat_rate_')||key.startsWith('taxable_rate_'))),totals=Object.fromEntries(['vat','taxable'].filter(field=>Object.keys(rates).some(key=>key.startsWith(`${field}_rate_`))).map(field=>[field,-1]));setMapping(current=>({...current,...rates,...totals}));setReviewedMonth('');setOutcome(null);setError('');}
+  const canSumVat=kind!=='accounts'&&!!table&&Object.keys(suggestMapping(kind,table.headers)).some(key=>key.startsWith('vat_rate_'));
+  const confirmationReason=disabled?'El período o tus permisos no admiten importaciones.':hasErrors?`Hay ${preview?.issues.filter(i=>i.severity==='error').length} observaciones por corregir. Revisá el detalle de filas y columnas.`:!rowCount?'No hay filas válidas para importar.':!reviewed?'Marcá «Verifiqué la asignación y los datos del archivo» después de revisar la vista previa.':'';
   const optionalFields = fields.filter(({ required }) => !required);
   const assignedOptionalFields = optionalFields.filter(({ key }) => mapping[key] !== undefined).length;
 
@@ -223,6 +227,13 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
 
       {table && preview && (
         <>
+          {!outcome&&<div className="notice" aria-label="Estado de confirmación">
+            <strong>{hasErrors?'Importación pendiente de corregir':`${rowCount} filas listas para revisión`}</strong>
+            {confirmationReason&&<p className="mt-2">{confirmationReason}</p>}
+            {kind!=='accounts'&&<p className="mt-2 text-sm">El IVA puede incluir 10,5 %, 21 % y otras alícuotas. Se importan sus importes, sin aplicar un porcentaje fijo.</p>}
+            {table&&kind!=='accounts'&&<p className="mt-2 text-sm">IVA total: {mapping.vat===-1?'suma de las columnas por alícuota':table.headers[mapping.vat]??'sin asignar'}. Neto gravado: {mapping.taxable===-1?'suma de las bases por alícuota':table.headers[mapping.taxable]??'sin asignar'}.</p>}
+            {canSumVat&&<div className="mt-3"><button type="button" className="button button-secondary" disabled={disabled||saving} onClick={useVatBreakdown}>Usar totales de todas las alícuotas</button></div>}
+          </div>}
           <div className="grid gap-3">
             <div>
               <h3 className="font-semibold">Asignación de columnas</h3>
@@ -272,7 +283,7 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
                         <td>{voucher.date}</td>
                         <td>{voucher.receipt_type} {String(voucher.point_of_sale).padStart(5, "0")}-{String(voucher.receipt_number).padStart(8, "0")}</td>
                         <td>{voucher.counterparty_name}</td>
-                        <td className="tabular-nums">{voucher.currency} {voucher.vat.replace(".", ",")}</td>
+                        <td className="tabular-nums">{voucher.currency} {voucher.vat.replace(".", ",")}<small>{Object.entries(voucher.vat_breakdown??{}).filter(([,amount])=>BigInt(amount.replace(".",""))!==0n).map(([rate,amount])=>`${rate.replace(".",",")} %: ${amount.replace(".",",")}`).join(" · ")}</small></td>
                         <td className="tabular-nums">{voucher.currency} {voucher.total.replace(".", ",")}</td>
                       </tr>
                     ))}
@@ -307,7 +318,9 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
           </div>
 
           {!outcome && (
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="grid gap-3" aria-label="Confirmar archivo">
+              {confirmationReason&&<p className="notice" id={`${fileInput}-confirm-reason`}>{confirmationReason}</p>}
+              <div className="flex flex-wrap items-center justify-between gap-3">
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={reviewed} disabled={disabled || saving || hasErrors || !rowCount}
                   onChange={(event) => setReviewedMonth(event.target.checked ? month : "")} />
@@ -316,10 +329,12 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
               <button
                 className="button button-primary" type="button"
                 disabled={disabled || saving || !reviewed || hasErrors || !rowCount}
+                aria-describedby={confirmationReason?`${fileInput}-confirm-reason`:undefined}
                 onClick={confirm}
               >
                 {saving ? "Guardando…" : "Confirmar importación"}
               </button>
+              </div>
             </div>
           )}
         </>

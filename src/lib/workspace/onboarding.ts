@@ -21,6 +21,7 @@ export type OnboardingStep = {
 };
 
 export const sectionGuide = {
+  cartera:"Consultá por CUIT las cuentas corrientes, sus movimientos y el directorio permanente de clientes y proveedores.",
   datos:"Configurá el plan, los impuestos y el directorio permanente de clientes y proveedores. No se vuelven a cargar todos los meses.",
   fiscal:"Prepará IVA, IIBB local de Tucumán y TEM con comprobantes, cargos bancarios revisados, saldos anteriores y ajustes.",
   nucleo:'Configurá el ejercicio y consultá el núcleo de asientos confirmados.',diario:'Confirmá asientos balanceados y corregí mediante reversión trazable.',mayor:'Consultá saldos iniciales, movimientos y saldo final por cuenta.',balance:'Revisá las sumas y saldos del Diario confirmado por mes, trimestre o ejercicio.',compras:'Consultá las compras existentes; su contabilización automática al nuevo Diario está pendiente.',ventas:'Consultá las ventas existentes; su contabilización automática al nuevo Diario está pendiente.',bancos:'La integración bancaria al Diario está pendiente. Las herramientas anteriores se conservan.',impuestos:'La integración impositiva al Diario está pendiente. Las herramientas anteriores se conservan.',estados:'La generación de estados contables de presentación está pendiente.',

@@ -81,7 +81,7 @@ export type ParsedCommand = z.output<typeof commandSchema>;
 export const importOptionsSchema = documentContextSchema.omit({ category: true }).extend({
   kind: z.enum(["purchases", "sales", "accounts"]),
   decimal: z.enum(["auto", "comma", "point"]),
-  mapping: z.record(z.string().max(50), z.number().int().min(0).max(399)),
+  mapping: z.record(z.string().max(50), z.number().int().min(-1).max(399)).refine(mapping=>Object.entries(mapping).every(([key,value])=>value>=0||['vat','taxable'].includes(key)),"La suma por alícuotas solo se admite para IVA total o neto gravado."),
 });
 
 export function absenceDirection(title:string){return title==='Recepción de comprobantes recibidos'?'purchase':title==='Recepción de comprobantes emitidos'?'sale':null;}

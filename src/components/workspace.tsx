@@ -168,15 +168,15 @@ export function Workspace({ initial, section, mode, email, month, today, company
       if(mode==='demo')return decodeLocal(localSnapshot(),initial).documents.filter(d=>d.company_id===company.id&&(companyWide||d.period_id===period?.id));
       const result=await listWorkspaceDocuments(company.id,companyWide?undefined:period?.id);if(!result.ok)throw new Error(result.message);return result.data;
     },
-    async confirmImport({ file, kind, mapping, decimal }) {
+    async confirmImport({ file, kind, mapping, decimal, excludedRows }) {
       if (!company) throw new Error("Seleccioná una empresa.");
       // Accounts belong to the company. Only their original/history uses an open period in the legacy archive.
       const importPeriod=kind==='accounts'?state.periods.filter(p=>p.company_id===company.id&&p.status==='open').sort((a,b)=>b.month.localeCompare(a.month))[0]:period;
       if (!importPeriod) throw new Error(kind==='accounts'?"No hay un período abierto para archivar el original del plan. Podés editar las cuentas existentes; para importar abrí un período de respaldo.":"Seleccioná un período de la empresa.");
-      if (mode === "demo") return confirmLocalImport(initial, importPeriod.id, { file, kind, mapping, decimal });
+      if (mode === "demo") return confirmLocalImport(initial, importPeriod.id, { file, kind, mapping, decimal, excludedRows });
       const body = new FormData();
       body.set("file", file);
-      body.set("context", JSON.stringify({ companyId: company.id, periodId: importPeriod.id, kind, mapping, decimal }));
+      body.set("context", JSON.stringify({ companyId: company.id, periodId: importPeriod.id, kind, mapping, decimal, excludedRows }));
       const response = await confirmWorkspaceImport(body);
       if (!response.ok) throw new Error(response.message);
       router.refresh();

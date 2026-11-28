@@ -1,4 +1,5 @@
 "use server";
+import { validateExcludedRows, importSelectionKey, exclusionRecord } from "@/lib/imports/selection";
 import {absenceDirection} from "./validation";
 import {withFiscalRule} from "./fiscal-recurrence";
 
@@ -228,7 +229,7 @@ async function storeFile(
 
 function parseContext(form: FormData) {
   const serialized = form.get("context");
-  if (typeof serialized !== "string" || serialized.length > 8000) throw new WorkspaceError("El contexto del archivo es inválido.");
+  if (typeof serialized !== "string" || serialized.length > 64000) throw new WorkspaceError("El contexto del archivo es inválido.");
   try { return JSON.parse(serialized) as unknown; }
   catch { throw new WorkspaceError("El contexto del archivo es inválido."); }
 }
@@ -277,7 +278,7 @@ async function performWorkspaceImport(form: FormData): Promise<Result<ImportOutc
     if (period.company_id !== context.companyId || period.status !== "open") throw new WorkspaceError("Seleccioná un período abierto de la empresa.");
     const verified = await readFile(form);
     const buffer = await verified.file.arrayBuffer();
-    const fileHash = createHash("sha256").update(Buffer.from(buffer)).digest("hex");
+    const sourceHash = createHash("sha256").update(Buffer.from(buffer)).digest("hex");
     let table;
     try { table = await readSource(buffer, verified.name); }
     catch (error) { throw new WorkspaceError(error instanceof Error ? error.message : "No se pudo leer el archivo."); }
@@ -285,7 +286,9 @@ async function performWorkspaceImport(form: FormData): Promise<Result<ImportOutc
       const company = await companyScope(access.supabase,context.companyId);
       if(company.cuit !== table.owner_cuit)throw new WorkspaceError("El CUIT del archivo ARCA no coincide con la empresa seleccionada.");
     }
-    const preview = previewImport(context.kind, table, context.mapping, { month: period.month.slice(0, 7), decimal: context.decimal });
+    const excludedRows = validateExcludedRows(context.kind, table, context.excludedRows);
+    const fileHash = excludedRows.length ? createHash('sha256').update(importSelectionKey(sourceHash, excludedRows)).digest('hex') : sourceHash;
+    const preview = previewImport(context.kind, table, context.mapping, { excludedRows, month: period.month.slice(0, 7), decimal: context.decimal });
     if (preview.issues.some((issue) => issue.severity === "error")) throw new WorkspaceError("La importación tiene filas inválidas. Revisá el mapeo y el archivo.");
     const normalized = context.kind === "accounts" ? preview.accounts : preview.vouchers;
     if (!normalized.length) throw new WorkspaceError("No se encontraron filas para importar.");
@@ -296,6 +299,10 @@ async function performWorkspaceImport(form: FormData): Promise<Result<ImportOutc
     const existing = await previous.limit(1).maybeSingle();
     if (existing.error) throw new WorkspaceError("No se pudo verificar el historial de importaciones.");
     if (existing.data) return { ok: true, data: { ...existing.data, reused: true } };
+    if (excludedRows.length) {
+      const record = exclusionRecord(sourceHash, fileHash, excludedRows);
+      await storeFile(access, {...context, category:'Respaldos'}, {file:record, ...await verifyDocument(record)});
+    }
     const document = await storeFile(access, {
       ...context, category: context.kind === "accounts" ? "Plan de cuentas" : "Comprobantes",
     }, verified);

@@ -27,7 +27,7 @@ function outcomeMessage({ row_count, duplicate_count, reused }: Outcome, kind: I
 }
 
 type Outcome = { row_count: number; duplicate_count: number; reused: boolean };
-type ImportRequest = { file: File; kind: ImportKind; mapping: ColumnMapping; decimal: DecimalFormat };
+type ImportRequest = { file: File; kind: ImportKind; mapping: ColumnMapping; excludedRows?: number[]; decimal: DecimalFormat };
 type ImportPanelProps = {
   month: string;
   disabled?: boolean;
@@ -46,14 +46,16 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
   const [mapping, setMapping] = useState<ColumnMapping>({});
   const [reviewedMonth, setReviewedMonth] = useState("");
   const [page, setPage] = useState(0);
+  const [excludedRows, setExcludedRows] = useState<number[]>([]);
+  const [selectionPage, setSelectionPage] = useState(0);
   const [reading, setReading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   const fields = useMemo(() => fieldsFor(kind), [kind]);
-  const preview = useMemo(() => table ? previewImport(kind, table, mapping, { month, decimal }) : null,
-    [decimal, kind, mapping, month, table]);
+  const preview = useMemo(() => table ? previewImport(kind, table, mapping, { month, decimal, excludedRows }) : null,
+    [decimal, kind, mapping, month, table, excludedRows]);
   const rowCount = preview ? preview.accounts.length + preview.vouchers.length : 0;
   const pageCount = Math.ceil(rowCount / previewPageSize);
   const visiblePage = Math.max(0, Math.min(page, pageCount - 1));
@@ -66,6 +68,8 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
   function changeKind(event: ChangeEvent<HTMLSelectElement>) {
     const next = event.target.value as ImportKind;
     setKind(next);
+    setExcludedRows([]);
+    setSelectionPage(0);
     setMapping(table ? suggestMapping(next, table.headers) : {});
     setReviewedMonth("");
     setPage(0);
@@ -95,6 +99,8 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
     setPage(0);
     setOutcome(null);
     setError("");
+    setExcludedRows([]);
+    setSelectionPage(0);
     setFile(null);
     setTable(null);
     setMapping({});
@@ -124,7 +130,7 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
     setSaving(true);
     setError("");
     try {
-      const saved = await onConfirm({ file, kind, mapping, decimal });
+      const saved = await onConfirm({ file, kind, mapping, decimal, excludedRows });
       setOutcome(saved);
       setReviewedMonth("");
     } catch (reason) {
@@ -132,6 +138,18 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
     } finally {
       setSaving(false);
     }
+  }
+
+  function toggleExcluded(row: number) {
+    setExcludedRows(current => current.includes(row) ? current.filter(value => value !== row) : [...current, row]);
+    setReviewedMonth('');
+    setPage(0);
+    setOutcome(null);
+    setError('');
+  }
+  function sourceCell(row: SourceTable['rows'][number], key: string) {
+    const index = mapping[key];
+    return index === undefined || index < 0 ? '—' : row.cells[index] || '—';
   }
 
   function columnField({ key, label, required }: (typeof fields)[number]) {
@@ -220,6 +238,7 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
 
       {disabled && <p className="notice">El período seleccionado no admite importaciones.</p>}
       {error && <div className="notice notice-error" role="alert"><p>{error}</p>{error.includes('activar la tolerancia')&&<div className="heading-actions mt-3"><a className="button button-secondary" href="/activar-tolerancia-centavo.sql" download>Descargar actualización de tolerancia</a><a className="text-button" href="https://github.com/matiaslujanw/sofia-contador/blob/main/docs/ROUNDING_TOLERANCE.md" target="_blank" rel="noreferrer">Instrucciones para Supabase</a></div>}</div>}
+      {outcome && excludedRows.length > 0 && <p className="notice notice-warning">Se excluyeron {excludedRows.length} filas. No se importaron esas facturas; podés cargarlas con «Cargar comprobante manual». El original y el registro de selección se conservan.</p>}
       {outcome && (
         <p className="notice notice-success" role="status">{outcomeMessage(outcome,kind)}</p>
       )}
@@ -260,6 +279,18 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
                 {preview.duplicates > 0 && ` Se omitirán ${preview.duplicates} filas repetidas del archivo.`}
               </p>
             </div>
+            {kind !== 'accounts' && !outcome && <details className="panel" aria-label="Seleccionar facturas">
+              <summary className="cursor-pointer py-2 font-semibold">Elegir facturas para importar · {excludedRows.length} excluidas</summary>
+              <p className="muted text-sm my-3">Excluí la factura que quieras cargar manualmente. No se modifica el archivo ni se borran comprobantes guardados. Podés restaurarla antes de confirmar.</p>
+              <div className="table-wrap"><table><thead><tr><th>Fila original</th><th>Fecha</th><th>Comprobante</th><th>Contraparte</th><th>Total</th><th>Selección</th></tr></thead><tbody>
+                {table.rows.slice(selectionPage * previewPageSize, (selectionPage + 1) * previewPageSize).map(row => <tr key={row.row}>
+                  <td>{row.row}</td><td>{sourceCell(row,'date')}</td><td>{sourceCell(row,'receipt_type')} {sourceCell(row,'point_of_sale')}-{sourceCell(row,'receipt_number')}</td><td>{sourceCell(row,'counterparty_name')}</td><td>{sourceCell(row,'total')}</td>
+                  <td><button type="button" className="button button-secondary" disabled={disabled || saving} onClick={() => toggleExcluded(row.row)}>{excludedRows.includes(row.row) ? 'Restaurar' : 'Excluir'} fila {row.row}</button>{excludedRows.includes(row.row) && <small>Excluida · no se importará</small>}</td>
+                </tr>)}
+              </tbody></table></div>
+              {table.rows.length > previewPageSize && <div className="heading-actions mt-3"><button type="button" className="button button-secondary" disabled={selectionPage===0} onClick={()=>setSelectionPage(selectionPage-1)}>Facturas anteriores</button><span>Página {selectionPage+1} de {Math.ceil(table.rows.length/previewPageSize)}</span><button type="button" className="button button-secondary" disabled={(selectionPage+1)*previewPageSize>=table.rows.length} onClick={()=>setSelectionPage(selectionPage+1)}>Facturas siguientes</button></div>}
+            </details>}
+            {excludedRows.length > 0 && !outcome && <p className="notice notice-warning">{excludedRows.length} filas excluidas: {excludedRows.slice().sort((a,b)=>a-b).join(', ')}. No se importarán. Cargalas manualmente después si corresponde.</p>}
             {preview.issues.length > 0 && (
               <div className={`notice ${hasErrors ? "notice-error" : "notice-warning"}`} role={hasErrors ? "alert" : "status"}>
                 <ul className="grid list-disc gap-1 pl-5">
@@ -267,6 +298,7 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
                     <li key={index}>
                       {row > 0 && `Fila ${row} · ${fields.find(({ key }) => key === field)?.label ?? field}. `}
                       {message}
+                      {kind !== 'accounts' && row > 0 && !outcome && <button type="button" className="text-button ml-3" disabled={disabled || saving} onClick={()=>toggleExcluded(row)}>Excluir fila {row}</button>}
                     </li>
                   ))}
                 </ul>

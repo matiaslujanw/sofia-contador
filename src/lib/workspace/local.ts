@@ -1,3 +1,4 @@
+import { validateExcludedRows, importSelectionKey, exclusionRecord } from "@/lib/imports/selection";
 import {localDeletionPreview,removeLocalCompany,deletionScope} from "./company-deletion";
 import {applyCoreCommand} from "@/lib/accounting/core/local";
 import {coreState} from "@/lib/accounting/core/engine";
@@ -274,20 +275,25 @@ export async function downloadLocalDocument(id: string) {
   return URL.createObjectURL(await storedLocalDocument(id));
 }
 
-type LocalImport = { file: File; kind: ImportKind; mapping: ColumnMapping; decimal: "auto" | "comma" | "point" };
+type LocalImport = { file: File; kind: ImportKind; mapping: ColumnMapping; excludedRows?: number[]; decimal: "auto" | "comma" | "point" };
 
 export async function confirmLocalImport(initial: WorkspaceState, periodId: string, input: LocalImport) {
   const current = decodeLocal(localSnapshot(), initial);
   const period = openPeriod(current, periodId);
   const buffer = await input.file.arrayBuffer();
-  const fileHash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buffer)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const digest = async (value: ArrayBuffer | Uint8Array<ArrayBuffer>) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',value)), byte=>byte.toString(16).padStart(2,'0')).join('');
+  const sourceHash = await digest(buffer);
+  const source = await readSource(buffer, input.file.name);
+  const excludedRows = validateExcludedRows(input.kind, source, input.excludedRows);
+  const fileHash = excludedRows.length ? await digest(new TextEncoder().encode(importSelectionKey(sourceHash, excludedRows))) : sourceHash;
   const kind = { purchases: "purchase", sales: "sale", accounts: "accounts" }[input.kind] as WorkspaceState["imports"][number]["kind"];
   const existing = current.imports.find((entry) => (kind==='accounts'?entry.company_id===period.company_id:entry.period_id===periodId) && entry.kind === kind && entry.file_sha256 === fileHash);
   if (existing) return { row_count: existing.row_count, duplicate_count: existing.duplicate_count, reused: true };
-  const source = await readSource(buffer, input.file.name);
   if(source.owner_cuit && input.kind!=='accounts' && current.companies.find(c=>c.id===period.company_id)?.cuit!==source.owner_cuit)throw new Error("El CUIT del archivo ARCA no coincide con la empresa seleccionada.");
-  const preview = previewImport(input.kind, source, input.mapping, { month: period.month.slice(0, 7), decimal: input.decimal });
+  const preview = previewImport(input.kind, source, input.mapping, { month: period.month.slice(0, 7), decimal: input.decimal, excludedRows });
   if (preview.issues.some((issue) => issue.severity === "error")) throw new Error("Revisá las filas con errores antes de importar.");
+  if (!preview.vouchers.length && !preview.accounts.length) throw new Error('No se encontraron filas para importar.');
+  if (excludedRows.length) await writeLocalDocument(initial, periodId, 'Respaldos', exclusionRecord(sourceHash, fileHash, excludedRows));
   let outcome = { row_count: 0, duplicate_count: 0, reused: false };
   await writeLocalDocument(initial, periodId, kind === "accounts" ? "Plan de cuentas" : "Comprobantes", input.file, (state, document) => {
     const currentImport = state.imports.find((entry) => (kind==='accounts'?entry.company_id===period.company_id:entry.period_id===periodId) && entry.kind === kind && entry.file_sha256 === fileHash);

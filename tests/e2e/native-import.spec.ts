@@ -15,7 +15,7 @@ test('importa el formato recibido ARCA y rechaza el CUIT de otra empresa',async(
  await page.goto(`/preparacion?empresa=10000000-0000-4000-8000-000000000010&mes=${month}&tipo=compras`);
  const panel=page.getByRole('region',{name:'Importar datos'}),input=panel.locator('input[type=file]');
  await input.setInputFiles(file('30700000001'));
- await expect(panel.getByText('Proveedor sintético ARCA',{exact:true})).toBeVisible();
+ await expect(panel.getByRole('cell',{name:'Proveedor sintético ARCA',exact:true})).toBeVisible();
  await panel.getByRole('checkbox',{name:'Verifiqué la asignación y los datos del archivo'}).check();
  await panel.getByRole('button',{name:'Confirmar importación'}).click();
  await expect(panel.getByText('El CUIT del archivo ARCA no coincide con la empresa seleccionada.')).toBeVisible();

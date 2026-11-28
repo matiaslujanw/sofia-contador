@@ -80,6 +80,7 @@ export type ParsedCommand = z.output<typeof commandSchema>;
 
 export const importOptionsSchema = documentContextSchema.omit({ category: true }).extend({
   kind: z.enum(["purchases", "sales", "accounts"]),
+  excludedRows: z.array(z.number().int().positive().max(10000000)).max(5000).default([]),
   decimal: z.enum(["auto", "comma", "point"]),
   mapping: z.record(z.string().max(50), z.number().int().min(-1).max(399)).refine(mapping=>Object.entries(mapping).every(([key,value])=>value>=0||['vat','taxable'].includes(key)),"La suma por alícuotas solo se admite para IVA total o neto gravado."),
 });

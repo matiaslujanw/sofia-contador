@@ -230,3 +230,16 @@ test('rechaza diferencias de dos centavos y no extiende tolerancia a la discrimi
  for(const total of ['121.02','120.98']){const preview=await previewCsv('purchases',[{...commonVoucher,taxable:'100.00',vat:'21.00',vat_rate_21:'21.00',total}]);expect(preview.vouchers).toHaveLength(0);expect(preview.issues).toContainEqual(expect.objectContaining({field:'total',severity:'error'}));}
  const iva=await previewCsv('purchases',[{...commonVoucher,taxable:'100.00',vat:'21.01',vat_rate_21:'21.00',total:'121.01'}]);expect(iva.vouchers).toHaveLength(0);expect(iva.issues).toContainEqual(expect.objectContaining({field:'vat',severity:'error'}));
 });
+
+test('excluye solo las filas originales elegidas y conserva las demás validaciones',async()=>{
+ for(const kind of ['purchases','sales'] as const){
+  const table=await readSource(new TextEncoder().encode(csvContent(kind,[commonVoucher,{...commonVoucher,receipt_number:'1002',total:'2000,00'},{...commonVoucher,receipt_number:'1003'}])).buffer,'seleccion.csv');
+  const mapping=suggestMapping(kind,table.headers),bad=table.rows[1].row;
+  expect(previewImport(kind,table,mapping).issues.some(i=>i.severity==='error')).toBe(true);
+  const selected=previewImport(kind,table,mapping,{excludedRows:[bad]});
+  expect(selected.issues).toEqual([]);expect(selected.vouchers.map(v=>v.receipt_number)).toEqual([1001,1003]);expect(table.rows).toHaveLength(3);
+  expect(previewImport(kind,table,mapping,{excludedRows:[table.rows[0].row]}).issues.some(i=>i.severity==='error')).toBe(true);
+  for(const excludedRows of [[99999],[bad,bad],[1.5]])expect(previewImport(kind,table,mapping,{excludedRows}).issues).toContainEqual(expect.objectContaining({field:'selection',severity:'error'}));
+ }
+ const table=await readSource(new TextEncoder().encode(csvContent('accounts',[account])).buffer,'plan.csv');expect(previewImport('accounts',table,suggestMapping('accounts',table.headers),{excludedRows:[table.rows[0].row]}).issues[0].field).toBe('selection');
+});

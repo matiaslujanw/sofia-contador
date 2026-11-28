@@ -107,3 +107,16 @@ test('confirmación conserva los importes con redondeo en el RPC y señala la mi
  const {file,form}=roundingForm('120.99'),source=await readSource(await file.arrayBuffer(),file.name);form.set('context',JSON.stringify({companyId,periodId,kind:'purchases',mapping:suggestMapping('purchases',source.headers),decimal:'point'}));expect((await confirmWorkspaceImport(form)).ok).toBe(true);expect(mocks.rpc).toHaveBeenCalledWith('confirm_import',expect.objectContaining({normalized_rows:[expect.objectContaining({taxable:'100.00',vat:'21.00',total:'120.99',untaxed:'0.00',other_taxes:'0.00'})]}));
  mocks.invalidate.mockClear();mocks.rpc.mockResolvedValueOnce({data:null,error:{code:'23514',message:'new row violates check constraint "vouchers_total_matches_components"'}});const rejected=await confirmWorkspaceImport(form);expect(rejected).toMatchObject({ok:false,message:expect.stringContaining('activar la tolerancia')});expect(mocks.invalidate).not.toHaveBeenCalled();
 });
+
+test('el servidor relee el original, guarda la selección y envía solo la factura elegida',async()=>{
+ const {file}=roundingForm('121.00'),content=await file.text(),second=content.split('\n')[1].replace(';801;',';802;').replace(';121.00',';200.00');
+ const original=new File([content+'\n'+second],'seleccion.csv',{type:'text/csv'}),source=await readSource(await original.arrayBuffer(),original.name),bad=source.rows[1].row;
+ const form=new FormData();form.set('file',original);const context={companyId,periodId,kind:'purchases',mapping:suggestMapping('purchases',source.headers),decimal:'point',excludedRows:[bad]};form.set('context',JSON.stringify(context));
+ expect((await confirmWorkspaceImport(form)).ok).toBe(true);
+ expect(mocks.rpc).toHaveBeenCalledWith('confirm_import',expect.objectContaining({normalized_rows:[expect.objectContaining({receipt_number:801,total:'121.00'})]}));
+ expect(mocks.upload).toHaveBeenCalledTimes(2);
+ const bytes=mocks.upload.mock.calls.map(call=>new TextDecoder().decode(call[1]));expect(bytes).toContain(await original.text());expect(bytes.some(text=>text.includes(`;${bad};Excluida`))).toBe(true);
+ mocks.rpc.mockClear();mocks.upload.mockClear();form.set('context',JSON.stringify({...context,excludedRows:[]}));expect((await confirmWorkspaceImport(form)).ok).toBe(false);expect(mocks.rpc).not.toHaveBeenCalled();expect(mocks.upload).not.toHaveBeenCalled();
+ for(const excludedRows of [[9999],[bad,bad],[source.rows[0].row,bad]]){form.set('context',JSON.stringify({...context,excludedRows}));expect((await confirmWorkspaceImport(form)).ok).toBe(false);}
+ expect(mocks.rpc).not.toHaveBeenCalled();expect(mocks.upload).not.toHaveBeenCalled();
+});

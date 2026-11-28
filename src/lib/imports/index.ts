@@ -1,3 +1,4 @@
+import { validateExcludedRows } from "./selection";
 import type { SourceRow, SourceTable } from "./source";
 
 export { IMPORT_MAX_BYTES, IMPORT_MAX_ROWS, readSource } from "./source";
@@ -386,9 +387,12 @@ export function previewImport(
   kind: ImportKind,
   table: SourceTable,
   mapping: ColumnMapping,
-  options: { month?: string; decimal?: DecimalFormat } = {}
+  options: { month?: string; decimal?: DecimalFormat; excludedRows?: number[] } = {}
 ): ImportPreview {
   const result: ImportPreview = { accounts: [], vouchers: [], issues: [], duplicates: 0 };
+  let excluded: Set<number>;
+  try { excluded = new Set(validateExcludedRows(kind, table, options.excludedRows)); }
+  catch (error) { result.issues.push({row:0,field:'selection',severity:'error',message:(error as Error).message}); return result; }
   const fields = fieldsFor(kind);
   const assigned = new Set<number>();
   for (const field of fields) {
@@ -416,6 +420,7 @@ export function previewImport(
   const reportedVatColumn=reportedMapping.vat!==undefined&&reportedMapping.vat>=0?reportedMapping.vat:undefined;
   const reportedTaxableColumn=reportedMapping.taxable!==undefined&&reportedMapping.taxable>=0?reportedMapping.taxable:undefined;
   for (const row of table.rows) {
+    if (excluded.has(row.row)) continue;
     const issue: Issue = (field, message, severity = "error") => result.issues.push({ row: row.row, field, severity, message });
     const before = result.issues.length;
     for (const field of fields) {

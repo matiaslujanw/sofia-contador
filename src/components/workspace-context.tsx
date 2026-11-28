@@ -21,7 +21,7 @@ export type Context = {
   download: (document: Document) => Promise<void>;
   readDocument: (document: Document) => Promise<File>;
   currentDocuments: (companyWide?:boolean) => Promise<Document[]>;
-  confirmImport: (input: { file: File; kind: ImportKind; mapping: ColumnMapping; decimal: "auto" | "comma" | "point" }) => Promise<{ row_count: number; duplicate_count: number; reused: boolean }>;
+  confirmImport: (input: { file: File; kind: ImportKind; mapping: ColumnMapping; excludedRows?: number[]; decimal: "auto" | "comma" | "point" }) => Promise<{ row_count: number; duplicate_count: number; reused: boolean }>;
 };
 
 export const WorkspaceContext = createContext<Context | null>(null);

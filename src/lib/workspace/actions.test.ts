@@ -11,7 +11,7 @@ beforeEach(()=>{
  mocks.upload.mockResolvedValue({error:null});mocks.remove.mockResolvedValue({error:null});
  mocks.rpc.mockResolvedValue({data:{row_count:1,duplicate_count:0,reused:false},error:null});
  mocks.access.mockResolvedValue({mode:'auth',userId:'user',supabase:{rpc:mocks.rpc,storage:{from:()=>({upload:mocks.upload,remove:mocks.remove})},from:(table:string)=>{
-  const query={select:()=>query,eq:(column:string,value:unknown)=>{mocks.filters.push({table,column,value});return query;},limit:()=>query,insert:()=>query,update:()=>query,
+  const query={select:()=>query,eq:(column:string,value:unknown)=>{mocks.filters.push({table,column,value});return query;},limit:()=>query,insert:()=>query,update:()=>query,order:()=>query,range:async()=>({data:[],error:null}),
    single:async()=>({data:table==='company_deletions'?mocks.deletionJob:table==='periods'?{id:periodId,company_id:companyId,organization_id:org,status:'open',month:'2026-11-01'}:{id:companyId},error:mocks.fail?{message:'synthetic failure'}:null}),
    maybeSingle:async()=>({data:mocks.existingVouchers&&table==='vouchers'?{id:'voucher'}:mocks.existingPlan&&table==='imports'?{row_count:1,duplicate_count:0}:null,error:null})};return query;
  }}});
@@ -80,4 +80,15 @@ test('sin migración no elimina archivos ni anuncia éxito',async()=>{
  mocks.rpc.mockResolvedValue({data:null,error:{code:'PGRST202',message:'synthetic missing RPC'}});
  const result=await mutateWorkspace({type:'company.delete',companyId,cuit:'30719990017',signature:'a'.repeat(64)});
  expect(result).toMatchObject({ok:false,message:expect.stringContaining('activar')});expect(mocks.remove).not.toHaveBeenCalled();expect(mocks.invalidate).not.toHaveBeenCalled();
+});
+
+test('el archivo permanente consulta la empresa autorizada sin limitarse a un período',async()=>{
+ expect(await listWorkspaceDocuments(companyId)).toEqual({ok:true,data:[]});
+ expect(mocks.filters).toContainEqual({table:'companies',column:'id',value:companyId});
+ expect(mocks.filters).toContainEqual({table:'documents',column:'company_id',value:companyId});
+ expect(mocks.filters.some(f=>f.column==='period_id')).toBe(false);
+});
+test('sin acceso a la empresa no consulta ni ofrece respaldos permanentes',async()=>{
+ mocks.fail=true;expect((await listWorkspaceDocuments(companyId)).ok).toBe(false);
+ expect(mocks.filters.some(f=>f.table==='documents')).toBe(false);
 });

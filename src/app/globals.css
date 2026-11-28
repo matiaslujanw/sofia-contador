@@ -446,3 +446,11 @@ td.cell-nowrap, .cell-numeric { white-space: nowrap; }
 .audit-help summary { cursor: pointer; min-height: 44px; align-content: center; }
 @media(max-width:1100px) { .monthly-workflow { grid-template-columns: 1fr; } .occasional-tool-links { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width:550px) { .occasional-tool-links { grid-template-columns: 1fr; } .occasional-tools summary span { display: block; } }
+
+.accounting-workflow { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.accounting-workflow > :first-child { grid-row: span 2; }
+.fiscal-bank-row { border-top: 1px solid var(--line-soft); padding: 12px 0; }
+.fiscal-bank-row summary { cursor: pointer; min-height: 44px; line-height: 1.7; overflow-wrap: anywhere; }
+@media(max-width:900px) { .accounting-workflow { grid-template-columns: 1fr; } .accounting-workflow > :first-child { grid-row: auto; } }
+.tax-liquidation > summary { cursor: pointer; min-height: 44px; line-height: 1.6; }
+.tax-liquidation[open] > summary { margin-bottom: 18px; }

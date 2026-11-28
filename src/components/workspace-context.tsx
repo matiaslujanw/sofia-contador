@@ -17,10 +17,10 @@ export type Context = {
   locale: string;
   href: (section: Section, override?: Partial<Selection>, extra?: Record<string, string>) => string;
   mutate: (command: Command, success?: string) => Promise<{ id?: string }>;
-  upload: (category: string, file: File) => Promise<void>;
+  upload: (category: string, file: File, options?: {companyWide?:boolean}) => Promise<{id:string}>;
   download: (document: Document) => Promise<void>;
   readDocument: (document: Document) => Promise<File>;
-  currentDocuments: () => Promise<Document[]>;
+  currentDocuments: (companyWide?:boolean) => Promise<Document[]>;
   confirmImport: (input: { file: File; kind: ImportKind; mapping: ColumnMapping; decimal: "auto" | "comma" | "point" }) => Promise<{ row_count: number; duplicate_count: number; reused: boolean }>;
 };
 

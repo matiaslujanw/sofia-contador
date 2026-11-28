@@ -92,17 +92,17 @@ export function currentAccounts(state: WorkspaceState, company: Company, month: 
   for(const {payload:v} of records){if(v.kind==='opening'){entry(v.role,v.cuit,v.name).opening+=cents(v.amount);} if(v.kind==='cash' && v.role!=='other' && v.cuit){const opening=records.find(r=>r.payload.kind==='opening'&&r.payload.cuit===v.cuit&&r.payload.role===v.role);if(!opening||v.date>=opening.payload.date)entry(v.role,v.cuit,v.name).settled+=cents(v.amount);}}
   return [...result.values()].map(e=>({...e,balance:e.opening+e.charges-e.settled}));
 }
-export function accountingReport(records: BookRecord[], accounts: Account[], month:string) {
-  const period=records.filter(r=>r.payload.date.slice(0,7)===month);
+export function accountingReport(records: BookRecord[], accounts: Account[], month:string, fromMonth=month) {
+  const period=records.filter(r=>r.payload.date.slice(0,7)>=fromMonth&&r.payload.date.slice(0,7)<=month);
   const kinds=new Map(accounts.map(a=>[a.id,a.kind]));
-  let income=0n,expense=0n,inflow=0n,outflow=0n;
+  let income=0n,expense=0n,cost=0n,inflow=0n,outflow=0n;
   const distribution=new Map<string,bigint>();
   for(const {payload:v} of period){
     if(v.kind==='cash' && v.category!=='transfer'){if(v.flow==='in')inflow+=cents(v.amount);else outflow+=cents(v.amount);}
     if(v.kind==='opening')continue;
-    for(const l of journalLines(v)){const net=cents(l.debit)-cents(l.credit),kind=kinds.get(l.account_id);if(kind==='revenue')income-=net;if(kind==='cost'||kind==='expense'){expense+=net;distribution.set(l.account_id,(distribution.get(l.account_id)??0n)+net);}}
+    for(const l of journalLines(v)){const net=cents(l.debit)-cents(l.credit),kind=kinds.get(l.account_id);if(kind==='revenue')income-=net;if(kind==='cost'||kind==='expense'){expense+=net;if(kind==='cost')cost+=net;distribution.set(l.account_id,(distribution.get(l.account_id)??0n)+net);}}
   }
-  return {income,expense,result:income-expense,inflow,outflow,distribution:[...distribution].map(([id,value])=>({id,name:accounts.find(a=>a.id===id)?.name??id,value}))};
+  return {income,expense,cost,operatingExpense:expense-cost,result:income-expense,inflow,outflow,distribution:[...distribution].map(([id,value])=>({id,name:accounts.find(a=>a.id===id)?.name??id,value}))};
 }
 export function bookCsv(records:BookRecord[],accounts:Account[]) {
   return worksheetCsv([['origen_sofia','fecha','referencia','concepto','moneda','codigo_cuenta','cuenta','debe','haber'],...records.flatMap(r=>journalLines(r.payload).map(l=>[r.id,r.payload.date,r.payload.reference,r.payload.description,r.payload.currency,accounts.find(a=>a.id===l.account_id)?.code??'',accounts.find(a=>a.id===l.account_id)?.name??'',l.debit,l.credit]))]);

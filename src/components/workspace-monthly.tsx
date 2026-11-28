@@ -49,6 +49,7 @@ export function MonthlyControlPage() {
   return <>
     <Heading title="Control mensual" description={`${companyName(company)} · CUIT ${cuitLabel(company.cuit)} · ${monthLabel(month, locale)}`}
       actions={period && <button className="button button-secondary" type="button" onClick={() => downloadCsv(monthlyChecklistCsv(company, month, control), `${prefix}-checklist.csv`)}><Download size={16} aria-hidden="true" /> Exportar checklist</button>} />
+    <p className="notice">Este apartado conserva controles y subtotales de comprobantes. La liquidación con banco, saldos anteriores y ajustes se prepara en <Link className="text-button" href={href('fiscal')}>Papel impositivo</Link>.</p>
     {pendingAmortizations>0&&<p className="notice notice-warning">Hay {pendingAmortizations} amortizaciones del mes sin registrar. <Link className="text-button" href={href('contabilidad',{}, {tipo:'assets'})}>Revisar bienes de uso</Link></p>}
     {!period ? <PeriodRequired /> : <>
       <section className="panel">

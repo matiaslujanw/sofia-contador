@@ -1,5 +1,7 @@
 # Trabajo mensual simplificado
 
+> Circuito vigente según la secuencia definida por la usuaria: [configuración, impuestos y contabilidad](ACCOUNTING_WORKFLOW.md). Los apartados siguientes conservan las entregas previas.
+
 ## Recorrido
 
 Inicio conserva el listado de empresas. Dentro de cada empresa se selecciona el mes una sola vez y se trabaja con cuatro accesos principales: Mes de trabajo, Cargar el mes, Auditar Xubio y Checklist y cierre.

@@ -14,7 +14,6 @@ test('el inicio muestra empresas y cada empresa abre sus herramientas con el alc
  await main.getByRole('link').filter({hasText:'Nexo Custodia'}).click();
  await expect(page).toHaveURL(new RegExp(`empresa=${nexo}`));
  await expect(main.getByRole('heading',{name:'Nexo Custodia',exact:true})).toBeVisible();
- await expect(main.getByRole('link').filter({hasText:'Conciliación bancaria'})).not.toBeVisible();
  await main.getByText('Datos de la empresa y otras tareas',{exact:false}).click();
  await expect(main.getByRole('link').filter({hasText:'Conciliación bancaria'})).toBeVisible();
  await main.getByRole('link').filter({hasText:'Caja y bancos'}).click();

@@ -253,12 +253,13 @@ export async function downloadWorkspaceDocument(rawId: string): Promise<Result<{
   } catch (error) { return failure(error); }
 }
 
-export async function listWorkspaceDocuments(companyId:string,periodId:string):Promise<Result<Document[]>>{
+export async function listWorkspaceDocuments(companyId:string,periodId?:string):Promise<Result<Document[]>>{
   try{
-    const access=await liveAccess();const period=await periodScope(access.supabase,z.uuid().parse(periodId));
-    if(period.company_id!==z.uuid().parse(companyId))throw new WorkspaceError('Empresa y período incompatibles.');
+    const access=await liveAccess();z.uuid().parse(companyId);
+    if(periodId){const period=await periodScope(access.supabase,z.uuid().parse(periodId));if(period.company_id!==companyId)throw new WorkspaceError('Empresa y período incompatibles.');}
+    else await companyScope(access.supabase,companyId);
     const rows:Document[]=[];
-    for(let offset=0;;offset+=500){const batch=checked(await access.supabase.from('documents').select('*').eq('company_id',companyId).eq('period_id',periodId).order('id').range(offset,offset+499)) as Document[];rows.push(...batch);if(batch.length<500)return {ok:true,data:rows};}
+    for(let offset=0;;offset+=500){let query=access.supabase.from('documents').select('*').eq('company_id',companyId);if(periodId)query=query.eq('period_id',periodId);const batch=checked(await query.order('id').range(offset,offset+499)) as Document[];rows.push(...batch);if(batch.length<500)return {ok:true,data:rows};}
   }catch(error){return failure(error);}
 }
 

@@ -26,6 +26,8 @@ import { WorkspaceContext, type Context } from "./workspace-context";
 import { CompanyDashboard, CompanyHome, StudyDashboard } from "./workspace-dashboard";
 import { AccountsPage, DocumentsPage, VouchersPage } from "./workspace-records";
 import { WorkspaceGuide } from "./workspace-onboarding";
+import {CompanySetupPage} from "./company-setup";
+import {FiscalWorkPage} from "./fiscal-work";
 import { BookPage } from "./workspace-book";
 import { XubioAuditPage } from "./workspace-xubio-audit";
 import {CorePage,PendingCoreModule} from "./workspace-core";
@@ -39,14 +41,15 @@ import { TourEntry, WorkspaceTour } from "./workspace-tour";
 const monthlyNav = [
   {id: 'inicio', label: 'Mes de trabajo', icon: House},
   {id: 'preparacion', label: 'Cargar el mes', icon: FileText},
-  {id: 'xubio', label: 'Auditar Xubio', icon: ShieldCheck},
+  {id: 'fiscal', label: 'Papel impositivo', icon: ReceiptText},
+  {id: 'contabilidad', label: 'Registración y conciliación', icon: LayoutList},
   {id: 'cierre', label: 'Checklist y cierre', icon: ClipboardCheck},
 ] as const;
 const companyNav = [
+  {id:'xubio',label:'Auditoría de Xubio',icon:ShieldCheck},
   {id: 'cuentas', label: 'Plan de cuentas', icon: ListTree},
   {id: 'comprobantes', label: 'Compras y ventas cargadas', icon: ReceiptText},
-  {id: 'contabilidad', label: 'Registros y ajustes', icon: LayoutList},
-  {id: 'control', label: 'Papel de trabajo de IVA', icon: ClipboardCheck},
+  {id: 'control', label: 'Controles complementarios', icon: ClipboardCheck},
   {id: 'calendario', label: 'Vencimientos fiscales', icon: CalendarDays},
   {id: 'documentacion', label: 'Archivos guardados', icon: FileText},
   {id: 'nucleo', label: 'Contabilidad propia', icon: House},
@@ -115,18 +118,22 @@ export function Workspace({ initial, section, mode, email, month, today, company
       notify(result.data.notice??success);
       return result.data;
     },
-    async upload(category, file) {
-      if (!company || !period) throw new Error("Seleccioná una empresa y un período.");
-      if (mode === "demo") await uploadLocalDocument(initial, period.id, category, file);
+    async upload(category, file, options) {
+      const archivePeriod=options?.companyWide?state.periods.filter(p=>p.company_id===company?.id&&p.status==='open').sort((a,b)=>b.month.localeCompare(a.month))[0]:period;
+      if (!company || !archivePeriod) throw new Error(options?.companyWide?"Para guardar la configuración, iniciá un período de respaldo. No será necesario volver a cargarla cada mes.":"Seleccioná una empresa y un período.");
+      let result:{id:string};
+      if (mode === "demo") result=await uploadLocalDocument(initial, archivePeriod.id, category, file);
       else {
         const body = new FormData();
         body.set("file", file);
-        body.set("context", JSON.stringify({ companyId: company.id, periodId: period.id, category }));
+        body.set("context", JSON.stringify({ companyId: company.id, periodId: archivePeriod.id, category }));
         const response = await uploadWorkspaceDocument(body);
         if (!response.ok) throw new Error(response.message);
+        result=response.data;
         router.refresh();
       }
       notify("Documento guardado.");
+      return result;
     },
     async download(document) {
       const response = mode === "demo" ? { ok: true as const, data: { url: await downloadLocalDocument(document.id) } } : await downloadWorkspaceDocument(document.id);
@@ -156,10 +163,10 @@ export function Workspace({ initial, section, mode, email, month, today, company
         return file;
       }
     },
-    async currentDocuments(){
-      if(!company||!period)throw new Error('Seleccioná empresa y período.');
-      if(mode==='demo')return decodeLocal(localSnapshot(),initial).documents.filter(d=>d.company_id===company.id&&d.period_id===period.id);
-      const result=await listWorkspaceDocuments(company.id,period.id);if(!result.ok)throw new Error(result.message);return result.data;
+    async currentDocuments(companyWide=false){
+      if(!company||(!companyWide&&!period))throw new Error('Seleccioná empresa y período.');
+      if(mode==='demo')return decodeLocal(localSnapshot(),initial).documents.filter(d=>d.company_id===company.id&&(companyWide||d.period_id===period?.id));
+      const result=await listWorkspaceDocuments(company.id,companyWide?undefined:period?.id);if(!result.ok)throw new Error(result.message);return result.data;
     },
     async confirmImport({ file, kind, mapping, decimal }) {
       if (!company) throw new Error("Seleccioná una empresa.");
@@ -190,9 +197,10 @@ export function Workspace({ initial, section, mode, email, month, today, company
       </Link>
       <nav aria-label="Navegación principal" className="nav-groups">
         {company && <Link className="text-button" href={href("inicio", { companyId: undefined })} onClick={close}>← Todas las empresas</Link>}
+        {company&&<Link className="nav-link" aria-current={section==='datos'?'page':undefined} href={href('datos')} onClick={close}><Settings size={18}/>Configuración de empresa</Link>}
         <ul className="nav-list" aria-label={company ? 'Trabajo mensual' : 'Estudio'}>
           {(company ? monthlyNav : [{id:'inicio' as const,label:'Empresas',icon:Building2}]).map(({id,label,icon:Icon}) =>
-            <li key={id}><Link className="nav-link" aria-current={section===id?'page':undefined} href={href(id)} onClick={close}>
+            <li key={id}><Link className="nav-link" aria-current={section===id?'page':undefined} href={href(id,{},id==='contabilidad'?{tipo:'cash'}:undefined)} onClick={close}>
               <Icon size={19} aria-hidden="true"/><span>{label}</span>
             </Link></li>)}
         </ul>
@@ -226,6 +234,8 @@ export function Workspace({ initial, section, mode, email, month, today, company
   const view = (() => {
     if (!organization) return <SettingsPage />;
     switch (section) {
+      case "datos":return <CompanySetupPage key={company?.id}/>;
+      case "fiscal":return <FiscalWorkPage key={`${company?.id}-${month}`}/>;
       case 'nucleo':case 'diario':case 'mayor':case 'balance':return <CorePage view={section} key={`${company?.id}-${month}-${section}`}/>;
       case 'compras':case 'ventas':return <VouchersPage initialDirection={section==='ventas'?'sale':'purchase'} key={`${company?.id}-${month}-${section}`}/>;
       case 'bancos':case 'impuestos':case 'estados':return <PendingCoreModule name={section==='bancos'?'Bancos':section==='impuestos'?'Impuestos':'Estados contables'}/>;
@@ -281,7 +291,7 @@ export function Workspace({ initial, section, mode, email, month, today, company
                   <option key={entry.id} value={entry.id}>{companyName(entry)}</option>)}
               </Select>
             </label>}
-            {company && section!=="cuentas" && !(section==="documentacion"&&purpose==="cuentas") && <label className="with-icon"><CalendarDays size={16} aria-hidden="true" /><span className="sr-only">Período</span>
+            {company && section!=="cuentas" && section!=="datos" && !(section==="documentacion"&&purpose==="cuentas") && <label className="with-icon"><CalendarDays size={16} aria-hidden="true" /><span className="sr-only">Período</span>
               <Select value={month} onChange={(event) => event.target.value === "otro" ? setMonthPicker(true) : navigate(href(section, { month: event.target.value }, scopeQuery))}>
                 {months.map((item) => <option value={item} key={item}>{monthLabel(item, locale)}</option>)}<option value="otro">Otro período…</option>
               </Select>

@@ -1,3 +1,4 @@
+import {voucherProposalChanged} from './engine';
 import {voucherTotalDifference} from "@/lib/workspace/voucher-totals";
 import {readSource,type SourceTable} from '@/lib/imports';
 import {cents,decimalFromCents} from '@/lib/workspace/format';
@@ -107,7 +108,7 @@ export function makeCandidates(state:WorkspaceState,company:Company,periodId:str
  const month=period.month.slice(0,7),accounts=state.accounts.filter(a=>a.company_id===company.id&&a.organization_id===company.organization_id);
  const byId=new Map(accounts.map(a=>[a.id,a]));const result:Candidate[]=[];
  const scope=state.bookRecords.filter(r=>r.company_id===company.id&&r.organization_id===company.organization_id&&r.period_id===periodId);
- for(const r of scope){const lines=journalLines(r.payload);if(!lines.length)continue;const blocked:string[]=[];if(r.payload.kind==='journal'&&r.payload.source_key.startsWith('voucher:')){const key=r.payload.source_key.slice(8),origin=state.vouchers.find(v=>v.id===key&&v.company_id===company.id&&v.period_id===periodId);if(!origin||origin.review_status!=='approved'||!origin.counterparty_name||!origin.counterparty_cuit)blocked.push('El comprobante de origen necesita revisión e identificación de contraparte.');if(origin?.cost_center)blocked.push('Este exportador requiere revisar el centro de costo del comprobante.');}result.push({id:'book:'+r.id,date:r.payload.date,description:r.payload.description,reference:r.payload.reference,currency:r.payload.currency,source:'book',lines,blocked,record:r});}
+ for(const r of scope){const lines=journalLines(r.payload);if(!lines.length)continue;const blocked:string[]=[];if(r.payload.kind==='journal'&&r.payload.source_key.startsWith('voucher:')){const key=r.payload.source_key.slice(8),origin=state.vouchers.find(v=>v.id===key&&v.company_id===company.id&&v.period_id===periodId);if(!origin||origin.review_status!=='approved'||!origin.counterparty_name||!origin.counterparty_cuit)blocked.push('El comprobante de origen necesita revisión e identificación de contraparte.');if(origin&&voucherProposalChanged(origin,r))blocked.push('La revisión del comprobante cambió después del asiento: revisá y regularizá su origen antes de exportar.');if(origin?.xubio_status==='registered')blocked.push('La factura está marcada registrada en Xubio; verificá su Diario, no la reexportes.');if(origin?.cost_center)blocked.push('Este exportador requiere revisar el centro de costo del comprobante.');}result.push({id:'book:'+r.id,date:r.payload.date,description:r.payload.description,reference:r.payload.reference,currency:r.payload.currency,source:'book',lines,blocked,record:r});}
  const journalVouchers=new Set(scope.flatMap(r=>r.payload.kind==='journal'&&r.payload.source_key.startsWith('voucher:')?[r.payload.source_key.slice(8)]:[]));
  for(const v of state.vouchers.filter(v=>v.company_id===company.id&&v.organization_id===company.organization_id&&v.period_id===periodId&&!journalVouchers.has(v.id))){
   const purchase=v.direction==='purchase',lines:JournalLine[]=[];const blocked:string[]=[];
@@ -122,6 +123,7 @@ export function makeCandidates(state:WorkspaceState,company:Company,periodId:str
   if(cents(v.other_taxes)!==0n)blocked.push('Discriminá otros tributos en un asiento revisado antes de exportar.');
   add(purchase?mapping.suppliers:mapping.customers,-sign*cents(v.total),'Asigná la cuenta de proveedores/clientes.');
   if(voucherTotalDifference(v)!==0n)blocked.push('Diferencia de redondeo: revisá el asiento y su cuenta de ajuste en Contabilidad antes de exportar.');
+  if(v.xubio_status==='registered')blocked.push('Comprobante marcado registrado en Xubio: verificá el Diario antes de proponerlo nuevamente.');
   if(v.review_status!=='approved')blocked.push('El comprobante no está aprobado.');
   if(!v.counterparty_name||!v.counterparty_cuit)blocked.push('Falta identificar la contraparte.');
   if(v.cost_center)blocked.push('El centro de costo debe revisarse en un asiento manual antes de este exportador.');

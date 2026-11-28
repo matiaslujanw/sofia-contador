@@ -1,3 +1,4 @@
+import {statementMatches} from '@/lib/accounting/engine';
 import { validateExcludedRows, importSelectionKey, exclusionRecord } from "@/lib/imports/selection";
 import {localDeletionPreview,removeLocalCompany,deletionScope} from "./company-deletion";
 import {applyCoreCommand} from "@/lib/accounting/core/local";
@@ -95,7 +96,7 @@ export function mutateLocal(initial: WorkspaceState, input: Command) {
         const company = requireEntry(state.companies.find(c=>c.id===period.company_id));
         if(command.id) {
           const previous = requireEntry(state.bookRecords.find(r=>r.id===command.id && r.period_id===period.id));
-          if(previous.payload.kind!=="statement" || command.values.kind!=="statement" || JSON.stringify({...previous.payload,match_id:null})!==JSON.stringify({...command.values,match_id:null})) throw new Error("Los registros son inmutables. Anulá y volvé a cargar.");
+          if(previous.payload.kind!=="statement" || command.values.kind!=="statement" || JSON.stringify({...previous.payload,match_id:null,match_ids:[]})!==JSON.stringify({...command.values,match_id:null,match_ids:[]})) throw new Error("Los registros son inmutables. Anulá y volvé a cargar.");
         }
         const payload = validateBook(state, company, period.id, command.values, command.id);
         const record = { id, organization_id: org.id, company_id: company.id, period_id: period.id, payload };
@@ -104,7 +105,7 @@ export function mutateLocal(initial: WorkspaceState, input: Command) {
       case "book.void": {
         const previous=requireEntry(state.bookRecords.find(r=>r.id===command.id));
         openPeriod(state,previous.period_id);
-        if(state.bookRecords.some(r=>(r.payload.kind==="cash"&&r.payload.settles_id===command.id)||(r.payload.kind==="statement"&&r.payload.match_id===command.id)||(r.payload.kind==="journal"&&r.payload.source_key.startsWith(`asset:${command.id}:`)))) throw new Error("El registro tiene movimientos vinculados. Desvinculalos o anulalos primero.");
+        if(state.bookRecords.some(r=>(r.payload.kind==="cash"&&r.payload.settles_id===command.id)||(r.payload.kind==="statement"&&statementMatches(r.payload).includes(command.id))||(r.payload.kind==="journal"&&r.payload.source_key.startsWith(`asset:${command.id}:`)))) throw new Error("El registro tiene movimientos vinculados. Desvinculalos o anulalos primero.");
         return withEvent({...state,bookRecords:state.bookRecords.filter(r=>r.id!==command.id)},"book_records",command.id,previous.company_id,previous.period_id,"VOID");
       }
       case "company.save": {
@@ -138,7 +139,7 @@ export function mutateLocal(initial: WorkspaceState, input: Command) {
         if ((command.status === "open" || taskProgress(state.tasks.filter((task) => task.period_id === id)).pending > 0) && !command.reason) {
           throw new Error("Ingresá un motivo para registrar la decisión.");
         }
-        const updated = withEvent({ ...state, periods: reorder(state.periods, { ...period, status: command.status }) }, "periods", id, period.company_id, id, "UPDATE");
+        const updated = withEvent({ ...state, periods: reorder(state.periods, { ...period, status: command.status, updated_at:new Date().toISOString() }) }, "periods", id, period.company_id, id, "UPDATE");
         updated.activity[0].details = { reason: command.reason, status: command.status };
         return updated;
       }

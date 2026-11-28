@@ -11,6 +11,7 @@ import { accountKinds, documentCategories, paymentStatuses, reviewStatuses, xubi
 import {accountProperties,coreState} from "@/lib/accounting/core/engine";
 import {AccountCoreProperties} from "./account-core-properties";
 import { NoActivityControl } from "./no-activity-control";
+import {VoucherJournal} from "./voucher-journal";
 import { ManualVoucher } from "./manual-voucher";
 import { PreparationImports } from "./preparation-imports";
 import { ImportPanel } from "./import-panel";
@@ -90,6 +91,7 @@ function VoucherForm({ voucher, editable, close }: { voucher: Voucher; editable:
 export function VouchersPage({ guide = false, closeGuide, initialDirection = "purchase" }: { guide?: boolean; closeGuide?: () => void; initialDirection?: Voucher["direction"] }) {
   const { company, period, state, month, locale, href, canEdit } = useWorkspace();
   const [manual,setManual]=useState(false);
+  const [journalId,setJournalId]=useState<string|null>(null);
   const [direction, setDirection] = useState<Voucher["direction"]>(initialDirection);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
@@ -120,11 +122,12 @@ export function VouchersPage({ guide = false, closeGuide, initialDirection = "pu
           <td className="cell-main">{entry.counterparty_name || "Sin identificar"}<small>{cuitLabel(entry.counterparty_cuit)}</small></td>
           <td><Badge tone={entry.review_status === "approved" ? "positive" : entry.review_status === "review" ? "warning" : "neutral"} dot>{reviewStatuses[entry.review_status]}</Badge></td>
           <td className="cell-numeric">{money(entry.total, entry.currency, locale)}<small>{entry.currency}</small>{voucherTotalDifference(entry)!==0n&&<small className="muted">Redondeo: {money(voucherTotalDifference(entry),entry.currency,locale)}</small>}</td>
-          <td><div className="table-actions"><button type="button" className="button button-secondary" onClick={() => setSelected(entry)}>{editable ? "Revisar" : "Ver"}</button></div></td>
+          <td><div className="table-actions"><button type="button" className="button button-secondary" onClick={() => setSelected(entry)}>{editable ? "Revisar" : "Ver"}</button>{editable&&entry.review_status==='approved'&&entry.account_id&&!state.bookRecords.some(r=>r.company_id===company?.id&&r.payload.kind==='journal'&&r.payload.source_key===`voucher:${entry.id}`)&&<button type="button" className="text-button" onClick={()=>setJournalId(entry.id)}>Preparar asiento</button>}</div></td>
         </tr>)}</tbody>
       </table></div> : <Empty icon={ReceiptText} title={query || status ? "Sin comprobantes para estos filtros" : `Sin comprobantes de ${direction === "purchase" ? "compras" : "ventas"}`}
         text={editable && !query && !status ? "Podés importar una planilla y revisar sus columnas antes de guardar." : undefined} />}
     </section>}
+    {journalId&&<VoucherJournal initialVoucherId={journalId} close={()=>setJournalId(null)}/>}
     {manual && <ManualVoucher direction={direction} close={()=>setManual(false)}/>}
     {selected && <VoucherForm voucher={selected} editable={editable} close={() => { setSelected(null); closeGuide?.(); }} />}
   </>;

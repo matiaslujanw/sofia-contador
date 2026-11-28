@@ -32,8 +32,9 @@ export function syntheticComafiRows(month='2026-09'):ComafiLine[]{
  return rows;
 }
 
-export function syntheticComafiPdf(month?:string){
- const rows=syntheticComafiRows(month);
+export function syntheticComafiPdf(month?:string,noMovements=false){
+ let rows=syntheticComafiRows(month);
+ if(noMovements){const start=rows.findIndex(r=>r.text.includes('ESPECIAL EN PESOS')),end=rows.findIndex((r,i)=>i>start&&r.text.includes('ESPECIAL EN DOLARES'));rows=rows.slice(start,end);}
  const escape=(text:string)=>text.replaceAll('\\','\\\\').replaceAll('(','\\(').replaceAll(')','\\)');
  const stream=rows.flatMap((row,i)=>row.items.map(item=>`BT /F1 8 Tf ${item.x.toFixed(3)} ${780-i*14} Td (${escape(item.text)}) Tj ET`)).join('\n');
  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',`<< /Length ${Buffer.byteLength(stream,'latin1')} >>\nstream\n${stream}\nendstream`];

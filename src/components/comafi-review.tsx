@@ -1,5 +1,7 @@
 "use client";
 
+import {digest} from '@/lib/accounting/xubio-audit';
+import {BankRules} from './bank-rules';
 import { useState } from 'react';
 import { readComafiPdf, comafiCategories, comafiTotals, comafiWorksheetCsv, type ComafiCategory, type ComafiResult } from '@/lib/imports/comafi';
 import { cents, decimalFromCents, money, monthLabel } from '@/lib/workspace/format';
@@ -7,13 +9,14 @@ import { useWorkspace } from './workspace-context';
 
 export type SavedComafiAnalysis={result:ComafiResult;reviewed:boolean;paperSaved:boolean};
 export function ComafiReview({file,month,locale,initial}:{file:File;month:string;locale:string;initial?:SavedComafiAnalysis}) {
- const {company,period,canEdit,upload}=useWorkspace();
+ const {company,period,canEdit,upload,currentDocuments,readDocument}=useWorkspace();
+ const [originalName,setOriginalName]=useState(file.name);
  const [result,setResult]=useState<ComafiResult|null>(initial?.result??null);
  const [reading,setReading]=useState(false),[error,setError]=useState('');
  const [reviewed,setReviewed]=useState(initial?.reviewed??false),[saving,setSaving]=useState(false),[saved,setSaved]=useState(initial?.paperSaved??false),[originalSaved,setOriginalSaved]=useState(!!initial);
  const filename=`comafi-${result?.month??month}-papel-bancario.csv`;
  const editable=canEdit&&company?.status==='active'&&period?.status==='open'&&result?.month===month;
- const csv=()=>result?comafiWorksheetCsv(result,company?.cuit??'',file.name,reviewed):'';
+ const csv=()=>result?comafiWorksheetCsv(result,company?.cuit??'',originalName,reviewed):'';
  return <div className="mb-3">
   <button className="button button-secondary" type="button" disabled={reading||saving} onClick={async()=>{
    setReading(true);setError('');setResult(null);setReviewed(false);setSaved(false);
@@ -37,13 +40,14 @@ export function ComafiReview({file,month,locale,initial}:{file:File;month:string
      setResult({...result,accounts:result.accounts.map(account=>account.number!==a.number?account:{...account,movements:account.movements.map(movement=>movement.id===m.id?{...movement,category}:movement)})});setReviewed(false);setSaved(false);
     }}>{Object.entries(comafiCategories).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></td><td>{money(m.debit,a.currency,locale)}</td><td>{money(m.credit,a.currency,locale)}</td><td>{m.balance===null?'—':money(m.balance,a.currency,locale)}</td></tr>)}</tbody></table></div></details>
    </section>)}
+   <BankRules result={result} reviewed={reviewed} change={next=>{setResult(next);setReviewed(false);setSaved(false);}}/>
    <p className="notice notice-warning mt-3">{result.warning}</p>
    <p className="muted text-sm">Este papel no registra asientos ni modifica el IVA computable. Los impuestos bancarios quedan discriminados para revisar su tratamiento; las transferencias necesitan identificar su contraparte. El CSV es un papel de trabajo de Sofía. Los asientos para Xubio se preparan después, con las cuentas contables y la revisión fiscal.</p>
    <label className="check-field mt-3"><input type="checkbox" checked={reviewed} disabled={saving} onChange={e=>{setReviewed(e.target.checked);setSaved(false);}}/>Revisé que el resumen corresponde a esta empresa, las clasificaciones y los importes</label>
    <div className="heading-actions mt-3"><button className="button button-secondary" type="button" disabled={saving} onClick={()=>{const url=URL.createObjectURL(new Blob([csv()],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}}>Descargar papel bancario CSV</button>
    <button className="button button-primary" type="button" disabled={!editable||!reviewed||saving||saved} onClick={async()=>{
     if(!editable||!reviewed)return;setSaving(true);setError('');
-    try{if(!originalSaved){await upload('Extractos bancarios',file);setOriginalSaved(true);}await upload('Papeles de trabajo',new File([csv()],filename,{type:'text/csv'}));setSaved(true);}
+    try{const docs=await currentDocuments();let sourceName=originalName;if(!originalSaved){const hash=result.source_sha256??await digest(await file.arrayBuffer());let existingName='';for(const doc of docs.filter(d=>d.category==='Extractos bancarios'&&d.name.toLowerCase().endsWith('.pdf'))){if(await digest(await (await readDocument(doc)).arrayBuffer())===hash){existingName=doc.name;break;}}if(existingName){sourceName=existingName;setOriginalName(existingName);}else await upload('Extractos bancarios',file);setOriginalSaved(true);}const content=comafiWorksheetCsv(result,company.cuit,sourceName,reviewed),paperHash=await digest(content);let samePaper=false;for(const doc of docs.filter(d=>d.category==='Papeles de trabajo'&&d.name===filename)){if(await digest(await (await readDocument(doc)).arrayBuffer())===paperHash){samePaper=true;break;}}if(!samePaper)await upload('Papeles de trabajo',new File([content],filename,{type:'text/csv'}));setSaved(true);}
     catch(reason){setError(reason instanceof Error?reason.message:'No se pudo guardar el papel bancario.');}
     finally{setSaving(false);}
    }}>{saving?'Guardando respaldos…':saved?'PDF y papel guardados':'Guardar PDF y papel bancario'}</button></div>

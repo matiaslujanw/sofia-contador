@@ -6,6 +6,8 @@ import {
   Plus, ReceiptText, ShieldAlert, Wallet, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import {MonthActions} from "./month-actions";
+import {AccountingActivation} from "./accounting-activation";
 import {brand} from "@/lib/brand";
 import { companyName, cuitLabel, initials, money, monthLabel } from "@/lib/workspace/format";
 import { companyInsights } from "@/lib/workspace/insights";
@@ -74,6 +76,8 @@ export function CompanyHome() {
     {!period&&<section className="notice">Este mes todavía no está iniciado. <Link className="text-button" href={href('cierre')}>Iniciar período</Link></section>}
     {period?.status==='closed'&&<p className="notice">Período cerrado: podés consultar sus registros. Para modificarlos se requiere la reapertura desde Checklist y cierre.</p>}
     {!accounts.length&&<p className="notice notice-warning">Primero importá el plan de cuentas de Xubio. Se guarda una sola vez por empresa. <Link className="text-button" href={href('cuentas')}>Cargar plan de cuentas</Link></p>}
+    <AccountingActivation/>
+    <MonthActions/>
     <div className="monthly-workflow accounting-workflow" aria-label="Trabajo del mes">
       <section className="panel monthly-workflow-step">
         <span className="workflow-number" aria-hidden="true">1</span>

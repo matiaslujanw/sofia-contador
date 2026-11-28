@@ -27,6 +27,7 @@ import { CompanyDashboard, CompanyHome, StudyDashboard } from "./workspace-dashb
 import { AccountsPage, DocumentsPage, VouchersPage } from "./workspace-records";
 import { WorkspaceGuide } from "./workspace-onboarding";
 import {CompanySetupPage} from "./company-setup";
+import {PortalIvaPage} from "./portal-iva";
 import {FiscalWorkPage} from "./fiscal-work";
 import { BookPage } from "./workspace-book";
 import { XubioAuditPage } from "./workspace-xubio-audit";
@@ -237,6 +238,7 @@ export function Workspace({ initial, section, mode, email, month, today, company
     switch (section) {
       case "cartera":return <CompanySetupPage directoryOnly key={`${company?.id}-${month}`}/>;
       case "datos":return <CompanySetupPage key={company?.id}/>;
+      case "portal":return <PortalIvaPage key={`${company?.id}-${month}`}/>;
       case "fiscal":return <FiscalWorkPage key={`${company?.id}-${month}`}/>;
       case 'nucleo':case 'diario':case 'mayor':case 'balance':return <CorePage view={section} key={`${company?.id}-${month}-${section}`}/>;
       case 'compras':case 'ventas':return <VouchersPage initialDirection={section==='ventas'?'sale':'purchase'} key={`${company?.id}-${month}-${section}`}/>;

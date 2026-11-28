@@ -65,6 +65,12 @@ export async function loadWorkspace(client: SupabaseClient, userId: string, orgI
     bookRecords.push(...result.data as unknown as BookRecord[]);
     if (result.data.length < pageSize) break;
   }
+  let operatingVersion=0;
+  if(accountingReady&&coreCompanyId&&companies.some(c=>c.id===coreCompanyId)){
+    const capabilities=await client.rpc('accounting_capabilities',{target_company:coreCompanyId});
+    if(!capabilities.error)operatingVersion=Number(capabilities.data?.operating_version??0);
+    else if(!['PGRST202','42883'].includes(capabilities.error.code))throw new Error('No se pudo verificar la versión del libro operativo.');
+  }
   let core:CoreState={...emptyCore,ready:false};
   const check=await client.from('accounting_exercises').select('id').eq('organization_id',id).limit(1);
   if(check.error&&!['42P01','PGRST205'].includes(check.error.code))throw new Error('No se pudo consultar el núcleo contable.');
@@ -82,7 +88,7 @@ export async function loadWorkspace(client: SupabaseClient, userId: string, orgI
   if (activity.error || members.error) throw new Error("No se pudo consultar la actividad o membresía.");
   return {
     organizations, organization, companies: companies.map(normalizeCompany).sort((a, b) => a.legal_name.localeCompare(b.legal_name)),
-    periods, tasks, documents, accounts, vouchers, rules, imports, bookRecords, accountingReady, core, companyDeletions,
+    periods, tasks, documents, accounts, vouchers, rules, imports, bookRecords, accountingReady, operatingVersion, core, companyDeletions,
     activity: activity.data as AuditEvent[], members: members.data as Member[], obligations,
   };
 }

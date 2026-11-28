@@ -64,6 +64,17 @@ test('guarda reportes mensuales, cruza, exporta XLS y conserva el lote sin reenv
  await expect(page.getByRole('cell',{name:'Lote generado · verificar importación',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Generar XLS de faltantes revisados',exact:true})).toBeDisabled();
  await expect(page.getByLabel('Circuito contable exacto en Xubio')).toHaveValue('Default');
+
+ const updated:Record<string,ReturnType<typeof xlsx>>={};
+ for(const [label,file]of Object.entries(sources)){const wb=read(file.buffer,{type:'buffer'}),rows=utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}) as (string|number)[][];
+  if(label==='Libro Diario / asientos detallados')rows.push(['4',`${month}-06`,'Comisión faltante sintética','501','Gastos sintéticos','','',11,0],['',`${month}-06`,'','101','Banco sintético','','',0,11]);
+  else if(label==='Libro Mayor')rows.push([`${month}-06`,'Comisión faltante sintética','Banco sintético',0,11,979]);
+  else{rows[1]=['101','Banco sintético',1000,0,-21,979,0,-21,979];rows[2]=['501','Gastos sintéticos',0,21,0,21,21,0,21];}
+  updated[label]=xlsx('actualizado-'+file.name,rows);
+ }
+ for(const [label,file]of Object.entries(updated)){await page.getByLabel(label,{exact:true}).setInputFiles(file);await page.getByRole('button',{name:'Guardar reporte mensual',exact:true}).click();await expect(page.getByText('Reporte guardado. Podés salir y recuperarlo en esta empresa y mes.',{exact:true})).toBeVisible();}
+ await page.getByRole('checkbox',{name:/Verifiqué la empresa, la moneda ARS/}).check();await expect(page.getByRole('cell',{name:'Coincidencia contable · revisar',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Verificar importación con Diario actualizado',exact:true}).click();await expect(page.getByText('Importación confirmada contra Diario',{exact:true})).toBeVisible();await page.reload();await expect(page.getByText('Importación confirmada contra Diario',{exact:true})).toBeVisible();
 });
 
 test('un listado de asientos manuales no habilita exportar faltantes',async({page})=>{

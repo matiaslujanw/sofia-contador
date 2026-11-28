@@ -1,4 +1,5 @@
 "use client";
+import {TaxParameters} from "./tax-parameters";
 import {useEffect,useEffectEvent,useState} from 'react';
 import {z} from 'zod';
 import Link from 'next/link';
@@ -62,7 +63,7 @@ export function CompanySetupPage({directoryOnly=false}:{directoryOnly?:boolean})
  {!directoryOnly&&<section className="panel"><SectionHeading title="Plan de cuentas" subtitle="Se importa una vez por empresa y se modifica cuando sea necesario."/><p className="mb-3">{state.accounts.filter(a=>a.company_id===company.id&&a.status==='active').length} cuentas activas</p><Link className="button button-secondary" href={href('cuentas')}>Ver o modificar plan de cuentas</Link></section>}
  {!directoryOnly&&<section className="panel"><SectionHeading title="Impuestos y jurisdicción" subtitle="Tucumán · régimen local. No se asignan alícuotas automáticamente."/>
  <div className="heading-actions mb-3">{(['iva','iibb','tem'] as const).map(t=><label className="check-field" key={t}><input type="checkbox" checked={setup[t]} disabled={!editable} onChange={e=>change({...setup,[t]:e.target.checked})}/>{t==='iibb'?'IIBB Tucumán':t.toUpperCase()}</label>)}</div>
- <Field label="Municipio de TEM"><Input value={setup.municipality} maxLength={120} disabled={!editable} placeholder="Indicar el municipio que corresponde" onChange={e=>change({...setup,municipality:e.target.value})}/></Field>
+ <TaxParameters setup={setup} change={change} disabled={!editable}/><Field label="Municipio de TEM"><Input value={setup.municipality} maxLength={120} disabled={!editable} placeholder="Indicar el municipio que corresponde" onChange={e=>change({...setup,municipality:e.target.value})}/></Field>
  </section>}
  {directoryOnly?<details className="panel"><summary>Administrar directorio permanente ({setup.parties.length} CUIT)</summary>{directoryPanel}</details>:directoryPanel}
  <div className="heading-actions"><button className="button button-primary" type="button" disabled={!editable||!dirty||!!editing} onClick={async()=>{setBusy(true);setError('');try{if((newestWork(await currentDocuments(true),companySetupName)?.id??null)!==baseId)throw new Error('Otra persona guardó una configuración nueva. Recuperala antes de continuar.');const saved=await upload('Papeles de trabajo',setupFile(company,setup),{companyWide:true});setBaseId(saved.id);setDirty(false);setNotice('Configuración permanente guardada para esta empresa.');}catch(e){setError(e instanceof Error?e.message:'No se pudo guardar.');}finally{setBusy(false);}}}>{busy?'Procesando…':'Guardar configuración permanente'}</button><button className="button button-secondary" type="button" disabled={busy} onClick={()=>{if(!dirty||window.confirm('Se descartarán los cambios sin guardar. ¿Continuar?'))void recover();}}>Recuperar configuración guardada</button></div>

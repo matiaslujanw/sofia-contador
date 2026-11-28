@@ -53,7 +53,7 @@ export type CompanyValues = {
   tax_obligations: string; notes: string;
 };
 export type Company = CompanyValues & { id: string; organization_id: string; status: "active" | "archived" };
-export type Period = { id: string; organization_id: string; company_id: string; month: string; status: "open" | "closed" };
+export type Period = { id: string; organization_id: string; company_id: string; month: string; status: "open" | "closed"; updated_at?:string };
 export type Task = {
   id: string; organization_id: string; company_id: string; period_id: string; title: string;
   position: number; status: keyof typeof taskStatuses; notes: string; document_id: string | null;
@@ -98,12 +98,12 @@ export type WorkspaceState = {
   organizations: Organization[]; members: Member[]; organization: Organization | null; companies: Company[]; periods: Period[];
   tasks: Task[]; documents: Document[]; accounts: Account[]; vouchers: Voucher[]; rules: ClassificationRule[];
   imports: ImportRecord[]; activity: AuditEvent[]; obligations: Obligation[];
-  bookRecords: BookRecord[]; accountingReady: boolean; core?:CoreState; companyDeletions?:CompanyDeletion[];
+  bookRecords: BookRecord[]; accountingReady: boolean; operatingVersion?:number; core?:CoreState; companyDeletions?:CompanyDeletion[];
 };
 
 export const emptyWorkspace: WorkspaceState = {
   organizations: [], members: [], organization: null, companies: [], periods: [], tasks: [], documents: [],
-  accounts: [], vouchers: [], rules: [], imports: [], activity: [], obligations: [], bookRecords: [], accountingReady: true, core:emptyCore,
+  accounts: [], vouchers: [], rules: [], imports: [], activity: [], obligations: [], bookRecords: [], accountingReady: true, operatingVersion:2, core:emptyCore,
 };
 
 export const defaultClassification: VoucherClassification = {

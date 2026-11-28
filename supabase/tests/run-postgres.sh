@@ -25,4 +25,5 @@ psql -X -h "$test_dir" -d postgres -q -o /dev/null -v ON_ERROR_STOP=1 -f "$proje
 psql -X -h "$test_dir" -d postgres -q -v ON_ERROR_STOP=1 -f "$project_dir/supabase/tests/accounting-core.sql"
 psql -X -h "$test_dir" -d postgres -q -v ON_ERROR_STOP=1 -f "$project_dir/supabase/tests/company-deletion.sql"
 psql -X -h "$test_dir" -d postgres -q -v ON_ERROR_STOP=1 -f "$project_dir/supabase/tests/voucher-rounding.sql"
+psql -X -h "$test_dir" -d postgres -q -v ON_ERROR_STOP=1 -f "$project_dir/supabase/tests/source-proposals.sql"
 printf '%s\n' 'Migrations and accounting policy checks passed.'

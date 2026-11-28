@@ -50,17 +50,25 @@ export function validateBook(state: WorkspaceState, company: Company, periodId: 
   if(v.kind==="journal" && v.source_key.startsWith("voucher:")) {
     const voucher=state.vouchers.find(x=>x.id===v.source_key.slice(8)&&x.company_id===company.id&&x.period_id===periodId&&x.currency===v.currency&&x.review_status==='approved');
     const total=v.lines.reduce((s,l)=>s+cents(l.debit),0n);
-    if(!voucher || total!==(cents(voucher.total)<0n?-cents(voucher.total):cents(voucher.total)))throw new Error("El asiento no coincide con el comprobante aprobado.");
+    if(!voucher || (!v.voucher_mapping && total!==(cents(voucher.total)<0n?-cents(voucher.total):cents(voucher.total))))throw new Error("El asiento no coincide con el comprobante aprobado.");
+  }
+  if(v.kind==='journal' && v.source_key.startsWith('voucher:') && v.voucher_mapping) {
+    const voucher=state.vouchers.find(x=>x.id===v.source_key.slice(8)&&x.company_id===company.id&&x.period_id===periodId)!;
+    const expected=voucherJournal(voucher,v.voucher_mapping);
+    if(expected.kind!=='journal'||JSON.stringify(expected.lines)!==JSON.stringify(v.lines)||v.document_id!==voucher.document_id||v.date!==voucher.date)throw new Error('La propuesta cambió: revisá el comprobante y sus cuentas.');
   }
   if(v.kind==="journal" && records.some(r=>r.payload.kind==="journal" && r.payload.source_key===v.source_key)) throw new Error("El origen ya tiene un asiento.");
   const accounts = new Map(state.accounts.filter(a=>a.company_id===company.id && a.organization_id===company.organization_id && a.status==="active").map(a=>[a.id,a]));
   const accountIds=[...journalLines(v).map(l=>l.account_id),...((v.kind==="statement"||v.kind==="bank_balance")?[v.cash_account_id]:[]),...(v.kind==="asset"?[v.expense_account_id,v.accumulated_account_id]:[])];
   if(accountIds.some(id=>!accounts.has(id))) throw new Error("Las cuentas deben estar activas y pertenecer a la empresa.");
+  if(accountIds.some(id=>state.accounts.some(child=>child.company_id===company.id&&child.parent_code===accounts.get(id)?.code)))throw new Error("No se imputa a una cuenta agrupadora. Elegí una cuenta de detalle del plan.");
   if(v.kind!=="asset" && journalLines(v).length && new Set(journalLines(v).map(l=>l.account_id)).size<2) throw new Error("Usá al menos dos cuentas distintas.");
   if((v.kind==="cash" || v.kind==="statement" || v.kind==="bank_balance") && accounts.get(v.cash_account_id)?.kind!=="asset") throw new Error("Caja/banco debe ser una cuenta de activo.");
   if(v.kind==="asset" && (!['expense','cost'].includes(accounts.get(v.expense_account_id)?.kind??'') || accounts.get(v.accumulated_account_id)?.kind!=="asset" || v.expense_account_id===v.accumulated_account_id)) throw new Error("Elegí gasto de amortización y amortización acumulada de activo.");
   if(v.kind==="opening" && accounts.get(v.control_account_id)?.kind!==(v.role==='customer'?'asset':'liability')) throw new Error("Clientes requieren cuenta de activo y proveedores de pasivo.");
   if(v.kind==="cash") {
+    if(v.category==='partners'&&(!v.document_id||!v.partner_treatment))throw new Error('La transferencia de socio requiere respaldo y confirmar si es capital, préstamo o reintegro.');
+    if(v.category==='partners'){const kind=accounts.get(v.counterpart_account_id)?.kind;if(v.role!=='other'||v.voucher_id||v.partner_treatment==='capital'&&kind!=='equity'||v.partner_treatment==='loan'&&kind!=='liability'||v.partner_treatment==='reimbursement'&&!['asset','liability'].includes(kind??''))throw new Error('Revisá la naturaleza: capital contra patrimonio neto, préstamo contra pasivo y reintegro contra cuenta respaldada de activo/pasivo.');}
     if(v.role!=="other" && accounts.get(v.counterpart_account_id)?.kind!==(v.role==='customer'?'asset':'liability')) throw new Error("Usá la cuenta de clientes (activo) o proveedores (pasivo), sin duplicar el ingreso/gasto.");
     if(v.category==='transfer' && (v.role!=='other'||accounts.get(v.counterpart_account_id)?.kind!=='asset'))throw new Error("La transferencia propia requiere dos cuentas de activo y Otro movimiento.");
     if(v.role==="customer" && v.flow!=="in" || v.role==="supplier" && v.flow!=="out") throw new Error("Clientes: cobros. Proveedores: pagos. Para reintegros usá un asiento con respaldo.");
@@ -77,10 +85,16 @@ export function validateBook(state: WorkspaceState, company: Company, periodId: 
       if(settled+cents(v.amount)>cents(debt.amount)) throw new Error("El pago supera el saldo de la obligación.");
     }
   }
-  if(v.kind==="statement" && v.match_id) {
-    const match=records.find(r=>r.id===v.match_id)?.payload;
-    if(!match || match.kind!=="cash" || match.date>period.month.slice(0,7)+'-31' || match.currency!==v.currency || (match.cash_account_id!==v.cash_account_id && !(match.category==='transfer'&&match.counterpart_account_id===v.cash_account_id)) || (match.flow==='in'?1n:-1n)*(match.cash_account_id===v.cash_account_id?1n:-1n)*cents(match.amount)!==cents(v.amount)) throw new Error("La coincidencia debe tener la misma cuenta, moneda e importe con signo.");
-    if(records.some(r=>r.payload.kind==='statement' && r.payload.cash_account_id===v.cash_account_id && r.payload.match_id===v.match_id)) throw new Error("El movimiento ya está conciliado.");
+  if(v.kind==='statement') {
+    const ids=statementMatches(v);
+    if(new Set(ids).size!==ids.length||v.match_id&&(v.match_ids?.length??0)>0)throw new Error('Elegí coincidencia individual o agrupada, sin repetir movimientos.');
+    let sum=0n;
+    for(const id of ids){const match=records.find(r=>r.id===id)?.payload;
+      if(!match||match.kind!=='cash'||match.currency!==v.currency||match.date.slice(0,7)>period.month.slice(0,7)||(match.cash_account_id!==v.cash_account_id&&!(match.category==='transfer'&&match.counterpart_account_id===v.cash_account_id)))throw new Error('La coincidencia debe conservar cuenta, moneda y mes.');
+      if(records.some(r=>r.payload.kind==='statement'&&r.payload.cash_account_id===v.cash_account_id&&statementMatches(r.payload).includes(id)))throw new Error('El movimiento ya está conciliado.');
+      sum+=(match.flow==='in'?1n:-1n)*(match.cash_account_id===v.cash_account_id?1n:-1n)*cents(match.amount);
+    }
+    if(ids.length&&sum!==cents(v.amount))throw new Error('La suma de las coincidencias no coincide con el importe del extracto.');
   }
   return v;
 }
@@ -109,8 +123,10 @@ export function bookCsv(records:BookRecord[],accounts:Account[]) {
   return worksheetCsv([['origen_sofia','fecha','referencia','concepto','moneda','codigo_cuenta','cuenta','debe','haber'],...records.flatMap(r=>journalLines(r.payload).map(l=>[r.id,r.payload.date,r.payload.reference,r.payload.description,r.payload.currency,accounts.find(a=>a.id===l.account_id)?.code??'',accounts.find(a=>a.id===l.account_id)?.name??'',l.debit,l.credit]))]);
 }
 
-export function voucherJournal(v:Voucher, mapping:{control:string;vat:string;other:string}):BookValues {
- if(voucherTotalDifference(v)!==0n)throw new Error('El comprobante tiene una diferencia de redondeo. Prepará un asiento manual balanceado y definí la cuenta de redondeo antes de exportar; no se modificaron sus importes.');
+export function voucherJournal(v:Voucher, mapping:{control:string;vat:string;other:string;rounding?:string;rounding_reason?:string}):BookValues {
+ const difference=voucherTotalDifference(v);
+ if(difference>1n||difference< -1n)throw new Error('La diferencia supera un centavo. Revisá el comprobante original.');
+ if(difference!==0n&&(!mapping.rounding||!mapping.rounding_reason?.trim()||mapping.rounding_reason.trim().length<5))throw new Error('Elegí la cuenta de redondeo y explicá el tratamiento antes de confirmar.');
  if(v.review_status!=="approved" || !v.account_id)throw new Error("El comprobante debe estar aprobado e imputado.");
  if(v.direction==='purchase' && v.deductible_vat===null)throw new Error("Definí el IVA computable, incluso si es cero.");
  const base=cents(v.taxable)+cents(v.untaxed)+cents(v.exempt), vat=cents(v.vat), other=cents(v.other_taxes), total=cents(v.total);
@@ -118,8 +134,8 @@ export function voucherJournal(v:Voucher, mapping:{control:string;vat:string;oth
  const lines:JournalLine[]=[];
  const add=(account_id:string,value:bigint,debit:boolean)=>{if(!value)return;if(!account_id)throw new Error("Faltan cuentas fiscales.");lines.push({account_id,debit:decimalFromCents((debit?value:-value)>0n?(debit?value:-value):0n),credit:decimalFromCents((debit?-value:value)>0n?(debit?-value:value):0n)});};
  const purchase=v.direction==='purchase';
- add(v.account_id,base+(purchase?vat-credit:0n),purchase);add(mapping.vat,credit,purchase);add(mapping.other,other,purchase);add(mapping.control,total,!purchase);
- return bookSchema.parse({kind:'journal',date:v.date,reference:`COMP-${v.id}`,description:`${v.receipt_type} ${v.point_of_sale}-${v.receipt_number} · ${v.counterparty_name??''}`.slice(0,180),currency:v.currency,document_id:v.document_id,source_key:`voucher:${v.id}`,lines});
+ add(v.account_id,base+(purchase?vat-credit:0n),purchase);add(mapping.vat,credit,purchase);add(mapping.other,other,purchase);add(mapping.control,total,!purchase);add(mapping.rounding??'',difference,purchase);
+ return bookSchema.parse({kind:'journal',date:v.date,reference:`COMP-${v.id}`,description:`${v.receipt_type} ${v.point_of_sale}-${v.receipt_number} · ${v.counterparty_name??''}`.slice(0,180),currency:v.currency,document_id:v.document_id,source_key:`voucher:${v.id}`,voucher_mapping:mapping,lines});
 }
 
 export function bookObligations(state:WorkspaceState) {
@@ -142,4 +158,11 @@ export function partyLedger(state:WorkspaceState,company:Company,month:string,ro
  for(const r of records){const v=r.payload;if(v.kind==='cash'&&v.role===role&&v.cuit===cuit&&v.date>=cutoff)rows.push({id:r.id,date:v.date,type:role==='customer'?'Cobro':'Pago',reference:v.reference,description:v.description,delta:-cents(v.amount),method:v.payment_method??'Sin informar',order:2});}
  let balance=0n;
  return rows.sort((a,b)=>a.date.localeCompare(b.date)||a.order-b.order||a.id.localeCompare(b.id)).map(row=>({...row,balance:balance+=row.delta}));
+}
+
+export function statementMatches(v:Extract<BookValues,{kind:"statement"}>):string[]{return [...(v.match_id?[v.match_id]:[]),...(v.match_ids??[])];}
+
+export function voucherProposalChanged(v:Voucher,record:BookRecord){
+ const payload=record.payload;if(payload.kind!=='journal'||!payload.voucher_mapping)return false;
+ try{const expected=voucherJournal(v,payload.voucher_mapping);return expected.kind!=='journal'||JSON.stringify(expected.lines)!==JSON.stringify(payload.lines)||v.date!==payload.date||v.document_id!==payload.document_id;}catch{return true;}
 }

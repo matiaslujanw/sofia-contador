@@ -1,9 +1,11 @@
 "use client";
+import {journalLines} from '@/lib/accounting/engine';
+import {batchDownload,batchDownloadName,readBatchDownload,diarioStats,verifyBatchImport,batchReceipt,batchReceiptName,readBatchReceipt} from '@/lib/accounting/batch-confirmation';
 
 import {useEffect,useEffectEvent,useMemo,useState} from 'react';
 import Link from 'next/link';
 import type {Document} from '@/lib/workspace/model';
-import {companyName,monthLabel,money} from '@/lib/workspace/format';
+import {companyName,monthLabel,money,cents,decimalFromCents} from '@/lib/workspace/format';
 import {readComafiPdf,comafiCategories,type ComafiResult} from '@/lib/imports/comafi';
 import {restoreComafiWorksheet} from '@/lib/imports/comafi-restore';
 import {readXubioReport,reportLabels,emptyAuditMapping,makeCandidates,auditXubio,auditCsv,exportAuditRecords,digest,journalEntries,type XubioReportKind,type XubioReport,type AuditMapping} from '@/lib/accounting/xubio-audit';
@@ -26,7 +28,7 @@ export function XubioAuditPage({exportRequested=false}:{exportRequested?:boolean
  const [banks,setBanks]=useState<ComafiResult[]>([]),[mapping,setMapping]=useState<AuditMapping>({...emptyAuditMapping,bank:{},categories:{}});
  const [coverage,setCoverage]=useState(false),[selected,setSelected]=useState<Set<string>>(new Set()),[exported,setExported]=useState<Set<string>>(new Set());
  const [busy,setBusy]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[historyReady,setHistoryReady]=useState(false),[loadIssues,setLoadIssues]=useState<string[]>([]);
- const [circuit,setCircuit]=useState(''),[approved,setApproved]=useState(false),[lots,setLots]=useState<Document[]>([]),[partialLots,setPartialLots]=useState<string[]>([]);
+ const [circuit,setCircuit]=useState(''),[approved,setApproved]=useState(false),[lots,setLots]=useState<Document[]>([]),[partialLots,setPartialLots]=useState<string[]>([]),[batchStates,setBatchStates]=useState<Record<string,string>>({});
  const accounts=state.accounts.filter(a=>a.company_id===company?.id&&a.organization_id===company?.organization_id);
  const ownDocs=state.documents.filter(d=>d.company_id===company?.id&&d.period_id===period?.id).sort((a,b)=>b.created_at.localeCompare(a.created_at));
  const reports=Object.fromEntries(Object.entries(sources).map(([kind,s])=>[kind,s.report])) as Partial<Record<XubioReportKind,XubioReport>>;
@@ -38,10 +40,10 @@ export function XubioAuditPage({exportRequested=false}:{exportRequested?:boolean
  },[candidates,sources,state,month,coverage,exported,loadIssues]); // eslint-disable-line react-hooks/exhaustive-deps
  const eligibleSelected=new Set(audit.findings.filter(f=>f.status==='missing'&&selected.has(f.candidate.id)).map(f=>f.candidate.id));
  const editable=canEdit&&company?.status==='active'&&period?.status==='open';
- function invalidate(){setSelected(new Set());setApproved(false);setNotice('');}
+ function invalidate(){setSelected(new Set());setApproved(false);setNotice('');setBatchStates(current=>Object.fromEntries(Object.entries(current).map(([key,value])=>[key,value.includes('confirmada')?'Estado anterior: revisá las fuentes actuales del lote':value])));}
  function changeMapping(next:AuditMapping){setMapping(next);invalidate();}
  async function sourceFingerprint(nextSources:typeof sources,nextBanks:ComafiResult[]){return digest(JSON.stringify({
-  company:company?.id,cuit:company?.cuit,month,
+  company:company?.id,cuit:company?.cuit,month,periodRevision:period?.updated_at??'',periodStatus:period?.status,
   reports:Object.entries(nextSources).map(([kind,s])=>[kind,s.report.sha256]).sort(),
   banks:nextBanks.map(b=>[b.source_sha256,b.accounts.map(a=>[a.number,a.movements.map(m=>[m.id,m.category])])]),
   accounts:accounts.map(a=>[a.id,a.code,a.name,a.kind,a.status]).sort(),
@@ -68,6 +70,9 @@ export function XubioAuditPage({exportRequested=false}:{exportRequested?:boolean
    for(const doc of docs.filter(d=>d.name===`xubio-auditoria-${month}-revision.csv`)){try{settings=await restoreAuditSettings(await readDocument(doc),company,month,fingerprint);break;}catch{/* Older revisions are kept as evidence, never silently applied to new inputs. */}}
    if(!alive())return;
    setSources(nextSources);setBanks(nextBanks);setMapping(settings?.mapping??{...emptyAuditMapping,bank:{},categories:{}});setCoverage(settings?.coverage??false);setSelected(settings?.selected??new Set());setCircuit(settings?.circuit??'');setExported(history.ids);setLots(history.files);setPartialLots(history.incomplete);setLoadIssues(issues);setHistoryReady(true);
+   const states:Record<string,string>={};
+   for(const batch of history.batches){const delivered=docs.find(d=>d.name===batchDownloadName(batch.xlsName));if(delivered){const saved=await readBatchDownload(await readDocument(delivered),company,month);if(saved.xlsName!==batch.xlsName||saved.xlsHash!==batch.xlsHash)throw new Error('Registro de descarga incompatible con el lote.');states[batch.xlsName]='Descargado al navegador · importación no confirmada';}const receipt=docs.find(d=>d.name===batchReceiptName(batch.xlsName));if(receipt){try{const saved=await readBatchReceipt(await readDocument(receipt),company,month);if(saved.xlsName!==batch.xlsName||saved.xlsHash!==batch.xlsHash)throw new Error('Confirmación incompatible con el lote.');states[batch.xlsName]=saved.reviewFingerprint===fingerprint?'Importación confirmada contra Diario':'Confirmación anterior: fuentes o período cambiaron; volver a verificar';}catch{states[batch.xlsName]='Confirmación pendiente de verificar';}}}
+   setBatchStates(states);
    setNotice(settings?'Auditoría y revisión recuperadas para esta empresa y mes.':'Respaldos del mes consultados. Revisá el alcance y las cuentas antes de exportar.');
   }catch(reason){if(alive())setError(reason instanceof Error?reason.message:'No se pudo recuperar la auditoría.');}
   finally{if(alive())setBusy(false);}
@@ -126,6 +131,7 @@ export function XubioAuditPage({exportRequested=false}:{exportRequested?:boolean
  <section className="panel" id="xubio-exportar"><SectionHeading title="4. Archivo para importar a Xubio" subtitle="Solo los posibles faltantes completos y confirmados. Coincidencias, dudas y lotes anteriores quedan excluidos."/>
  <Field label="Circuito contable exacto en Xubio"><Input value={circuit} disabled={busy||!editable} onChange={e=>{setCircuit(e.target.value);setApproved(false);}} maxLength={100}/></Field>
  <label className="check-field mt-3"><input type="checkbox" checked={approved} disabled={busy||!editable} onChange={e=>setApproved(e.target.checked)}/>Revisé cada faltante seleccionado, cuentas, contrapartes, facturas bancarias, posibles agrupaciones y lotes previos; nadie lo registró en Xubio desde esta consulta</label>
+ <details className="mt-3"><summary className="text-button">Ver cuentas, contrapartes y totales del lote seleccionado</summary><div className="table-wrap"><table><thead><tr><th>Origen / contraparte</th><th>Cuenta</th><th>Debe</th><th>Haber</th></tr></thead><tbody>{audit.findings.filter(f=>eligibleSelected.has(f.candidate.id)).flatMap(f=>f.candidate.lines.map((line,i)=><tr key={`${f.candidate.id}:${i}`}><td>{f.candidate.description}<small>{circuit||'Circuito pendiente'}</small></td><td>{accounts.find(a=>a.id===line.account_id)?.name??'Cuenta pendiente'}</td><td>{line.debit}</td><td>{line.credit}</td></tr>))}</tbody></table></div></details>
  <button className="button button-primary mt-3" type="button" disabled={busy||!editable||!historyReady||!audit.ready||!eligibleSelected.size||!approved||!circuit.trim()||Object.values(sources).some(s=>!s.saved)} onClick={async()=>{
   setBusy(true);setError('');try{
    const docs=await currentDocuments();const history=await auditExportHistory(docs,readDocument,company,month,period.id);
@@ -141,16 +147,17 @@ export function XubioAuditPage({exportRequested=false}:{exportRequested?:boolean
    if(prior.length>1)throw new Error('Hay copias del lote: revisá Documentación.');
    if(prior[0]){const stored=await (await readDocument(prior[0])).arrayBuffer();if(await digest(stored)!==await digest(bytes))throw new Error('El lote parcial no coincide con la propuesta. Conservá el original para revisar.');bytes=stored;}
    else await upload('Papeles de trabajo',new File([bytes],xlsName,{type:'application/vnd.ms-excel'}));
-   const manifest=auditManifestCsv(company,month,fingerprint,xlsName,await digest(bytes),eligibleSelected);
+   const manifest=auditManifestCsv(company,month,fingerprint,xlsName,await digest(bytes),eligibleSelected,{beforeCount:diarioStats(reports.diario!).count,beforeDebit:diarioStats(reports.diario!).debit,batchCount:records.length,batchDebit:decimalFromCents(records.reduce((sum,r)=>sum+journalLines(r.payload).reduce((s,l)=>s+cents(l.debit),0n),0n))});
    await upload('Papeles de trabajo',new File([manifest],`xubio-lote-${month}-${batch}.csv`,{type:'text/csv'}));
    setExported(new Set([...history.ids,...eligibleSelected]));setSelected(new Set());setApproved(false);setPartialLots([]);
    setLots((await currentDocuments()).filter(d=>d.name.startsWith(`xubio-asientos-${month}-`)&&d.category==='Papeles de trabajo'));
    downloadFile(new Blob([bytes],{type:'application/vnd.ms-excel'}),xlsName);
+   if(!(await currentDocuments()).some(d=>d.name===batchDownloadName(xlsName)))await upload('Papeles de trabajo',batchDownload(company,month,xlsName,await digest(bytes)));setBatchStates({...batchStates,[xlsName]:'Descargado al navegador · importación no confirmada'});
    setNotice('Lote XLS y control guardados. Importalo en Xubio y cargá un Diario actualizado para verificar la registración. La descarga no confirma la importación.');
   }catch(reason){setError(reason instanceof Error?reason.message:'No se pudo generar el lote.');}finally{setBusy(false);}
  }}>Generar XLS de faltantes revisados</button>
  <p className="muted text-sm mt-3">El XLS usa el modelo de asientos manuales de Xubio: cabecera por asiento, nombres exactos de cuentas y líneas Debe/Haber. Probalo primero en una empresa de prueba. No modifica Xubio ni marca operaciones como importadas. El historial reduce reenvíos, pero los operadores deben coordinarse si trabajan simultáneamente.</p>
- {lots.length>0&&<ul className="mt-3">{lots.map(doc=><li key={doc.id}><button className="text-button" type="button" onClick={()=>void download(doc).catch(reason=>setError(reason.message))}>Descargar lote guardado {doc.name}</button></li>)}</ul>}
+ {lots.length>0&&<ul className="mt-3">{lots.map(doc=><li key={doc.id}><p>{batchStates[doc.name]??'Archivo para descargar · importación no confirmada'}</p><button className="text-button" type="button" onClick={async()=>{try{await download(doc);if(editable){const docs=await currentDocuments(),history=await auditExportHistory(docs,readDocument,company,month,period.id),batch=history.batches.find(b=>b.xlsName===doc.name);if(batch&&!docs.some(d=>d.name===batchDownloadName(doc.name)))await upload('Papeles de trabajo',batchDownload(company,month,doc.name,batch.xlsHash));}}catch(e){setError((e as Error).message);}}}>Descargar lote guardado {doc.name}</button>{editable&&<button className="button button-secondary" type="button" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const docs=await currentDocuments(),history=await auditExportHistory(docs,readDocument,company,month,period.id),batch=history.batches.find(b=>b.xlsName===doc.name);if(!batch?.stats)throw new Error('Este lote anterior no tiene cantidades antes/después. Conservá el archivo y verificá manualmente; no se confirmó la importación.');if(!reports.diario)throw new Error('Cargá el Diario detallado actualizado.');if(Object.values(sources).some(s=>!s.saved))throw new Error('Guardá los reportes actualizados antes de confirmar la importación.');const after=verifyBatchImport(batch.ids,batch.stats,reports.diario,audit),fingerprint=await sourceFingerprint(sources,banks),previous=docs.find(d=>d.name===batchReceiptName(doc.name));if(previous){const saved=await readBatchReceipt(await readDocument(previous),company,month);if(saved.reviewFingerprint===fingerprint){setBatchStates({...batchStates,[doc.name]:'Importación confirmada contra Diario'});return;}}await upload('Papeles de trabajo',await batchReceipt(company,month,batch.xlsName,batch.xlsHash,reports.diario,batch.stats,after,fingerprint));setBatchStates({...batchStates,[doc.name]:'Importación confirmada contra Diario'});setNotice('Importación verificada por coincidencias únicas y diferencia de cantidad/totales del Diario antes y después.');}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>Verificar importación con Diario actualizado</button>}</li>)}</ul>}
  </section>
  </>;
 }

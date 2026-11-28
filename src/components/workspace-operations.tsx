@@ -1,5 +1,6 @@
 "use client";
 
+import {MonthActions} from "./month-actions";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Building2, ClipboardCheck, FileText, Lock, Pencil, Plus, Unlock } from "lucide-react";
 import Link from "next/link";
@@ -150,7 +151,7 @@ export function ClosingPage({ guide = false, closeGuide }: { guide?: boolean; cl
     closeGuide?.();
   }
 
-  return <>
+  return <><MonthActions/>
     <Heading title="Cierre mensual" description={`${company ? companyName(company) + " · " : ""}${monthLabel(month, locale)}`}
       actions={period && canEdit && company?.status === "active" && <>{editable && <button type="button" className="button button-secondary" onClick={() => setTask("new")}><Plus size={17} /> Nueva tarea</button>}
         <button type="button" className="button button-primary" onClick={() => setPeriodDialog(true)}>{period.status === "open" ? <Lock size={16} /> : <Unlock size={16} />}{period.status === "open" ? "Cerrar período" : "Reabrir período"}</button></>} />

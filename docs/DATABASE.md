@@ -81,3 +81,9 @@ El circuito de docs/ACCOUNTING_WORKFLOW.md utiliza el archivo privado de documen
 ## Tolerancia de suma de comprobantes
 
 `20261128000200_voucher_rounding_tolerance.sql` cambia únicamente `vouchers_total_matches_components`: diferencia absoluta de hasta 0,01 entre total y componentes originales. No modifica filas, dominios monetarios, desglose de IVA, RLS, permisos ni restricciones del Diario. Funciona sobre la base original sin libro/núcleo y se entrega también como /activar-tolerancia-centavo.sql. La activación remota sigue pendiente de acceso administrativo. [Guía y pruebas](ROUNDING_TOLERANCE.md).
+
+## Propuestas y conciliación agrupada — 20261128000300
+
+`20261128000300_source_proposals.sql` depende del operativo/frecuencia, conserva las tablas existentes y reemplaza funciones dentro de una transacción. `voucher_proposal_lines` privado reconstruye una propuesta desde el comprobante aprobado y su mapeo, admitiendo ±0,01 solo con cuenta/criterio explícitos y exigiendo asiento balanceado. `save_book_record` verifica fecha, documento y líneas exactas, agrupadoras, naturales de socios con respaldo y conciliaciones `match_ids` por suma exacta. Mantiene bloqueos de empresa/período, rol, claves de origen y transacciones anteriores; `void_book_record` reconoce dependencias agrupadas. `accounting_capabilities(empresa)` retorna versión 2 a miembros autorizados, sin exponer otras empresas. No depende del núcleo relacional, no traslada asientos ni ejecuta DML. [Activación/aceptación](VIGIA_ACCEPTANCE.md).
+
+Parámetros fiscales por vigencia, reglas bancarias, relevamientos/archivos de Portal IVA y estados de lotes Xubio se archivan como documentos privados versionados, con empresa/período y evidencias. `periods.updated_at` existente se usa como versión de cierre/reapertura; no se añadió ni sobrescribió esa columna.

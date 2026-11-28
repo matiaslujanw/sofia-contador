@@ -1,0 +1,5 @@
+"use client";
+import Link from 'next/link';
+import {monthStatus} from '@/lib/accounting/month-status';
+import {useWorkspace} from './workspace-context';
+export function MonthActions(){const {state,company,month,href}=useWorkspace();if(!company)return null;const status=monthStatus(state,company,month);return <section className="panel" aria-label="Pendientes para completar el circuito"><h3>Qué falta para completar el mes</h3><p>{status.loaded} comprobantes cargados · {status.review} por revisar · {status.books.entries.length} asientos operativos · {status.unposted} comprobantes sin asiento</p><ul className="grid gap-3 mt-3">{status.pending.map((p,i)=><li key={i}><Link className="text-button" href={href(p.section,{},p.type?{tipo:p.type}:undefined)}>{p.label}</Link><small className="muted block">{p.detail}</small></li>)}</ul><p className="muted text-sm mt-3">Este control no sustituye la revisión fiscal, los saldos iniciales ni la aceptación de archivos en Xubio/ARCA. <Link className="text-button" href={href('contabilidad',{}, {tipo:'books'})}>Consultar Diario, Mayor y Sumas y Saldos operativos</Link></p></section>;}

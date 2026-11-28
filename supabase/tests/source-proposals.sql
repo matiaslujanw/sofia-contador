@@ -1,0 +1,50 @@
+-- Synthetic October acceptance; rolled back. No production data.
+begin;
+insert into auth.users(id) values('57000000-0000-4000-8000-000000000001'),('57000000-0000-4000-8000-000000000002');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','57000000-0000-4000-8000-000000000001',true);
+do $$declare org uuid;co uuid;p uuid;doc uuid:=gen_random_uuid();path text;bank uuid:=gen_random_uuid();expense uuid:=gen_random_uuid();vat uuid:=gen_random_uuid();debt uuid:=gen_random_uuid();rounding uuid:=gen_random_uuid();partner uuid:=gen_random_uuid();v public.vouchers;input jsonb;mapping jsonb;proposal jsonb;b jsonb;one uuid;two uuid;stmt uuid;vcount int;begin
+ org:=(public.create_organization('Aceptación sintética seguridad')).id;
+ insert into public.companies(organization_id,legal_name,cuit) values(org,'Seguridad ficticia SAS','30719990017') returning id into co;
+ p:=(public.ensure_period(co,'2026-10-01')).id;
+ insert into public.accounts(id,organization_id,company_id,code,name,kind) values(bank,org,co,'1.1','Banco ficticio','asset'),(expense,org,co,'5.1','Servicios ficticios','expense'),(vat,org,co,'1.2','IVA crédito','asset'),(debt,org,co,'2.1','Proveedores','liability'),(rounding,org,co,'5.2','Redondeo revisado','expense'),(partner,org,co,'2.2','Préstamo socios','liability');
+ path:=org::text||'/'||co::text||'/'||p::text||'/'||doc::text;
+ insert into storage.objects(bucket_id,name,owner_id,metadata) values('accounting-documents',path,auth.uid()::text,'{"size":4,"mimetype":"text/csv"}');
+ insert into public.documents(id,organization_id,company_id,period_id,name,category,storage_path,mime_type,size_bytes) values(doc,org,co,p,'aceptacion-sintetica.csv','Comprobantes',path,'text/csv',4);
+ input:=jsonb_build_object('date','2026-10-05','receipt_type','001','point_of_sale',1,'receipt_number',1,'counterparty_cuit','30719990025','counterparty_name','Proveedor sintético','currency','ARS','exchange_rate','1','taxable','100.00','untaxed','0.00','exempt','0.00','vat','21.00','other_taxes','0.00','total','121.00','vat_breakdown',jsonb_build_object('21','21.00'));
+ perform public.confirm_import(p,doc,'purchase',repeat('e',64),jsonb_build_array(input,input||'{"receipt_number":2,"total":"120.99"}',input||'{"receipt_number":3,"vat":"10.50","total":"110.50","vat_breakdown":{"10.5":"10.50"}}'));
+ update public.vouchers set account_id=expense,deductible_vat=public.vouchers.vat,review_status='approved' where company_id=co;
+ update public.close_tasks set status='not_applicable' where period_id=p and title='Recepción de comprobantes emitidos';
+ mapping:=jsonb_build_object('control',debt,'vat',vat,'other','','rounding',rounding,'rounding_reason','Diferencia original revisada');
+ for v in select * from public.vouchers where company_id=co order by receipt_number loop
+  proposal:=jsonb_build_object('kind','journal','date',v.date::text,'description','Compra sintética revisada','reference','COMP-'||v.id::text,'currency','ARS','document_id',doc,'source_key','voucher:'||v.id::text,'voucher_mapping',mapping,'lines',jsonb_build_array(jsonb_build_object('account_id',expense,'debit','100.00','credit','0.00'),jsonb_build_object('account_id',vat,'debit',v.vat::text,'credit','0.00'),jsonb_build_object('account_id',debt,'debit','0.00','credit',v.total::text))||case when v.total=120.99 then jsonb_build_array(jsonb_build_object('account_id',rounding,'debit','0.00','credit','0.01')) else '[]'::jsonb end);
+  -- Expected lines are independent synthetic fixtures; checked by the definer RPC.
+  perform public.save_book_record(p,proposal);
+  begin perform public.save_book_record(p,proposal);raise exception 'Duplicó asiento';exception when unique_violation then null;end;
+ end loop;
+ if (select count(*) from public.book_records where company_id=co and payload->>'kind'='journal')<>3 then raise exception 'Cantidad de asientos incorrecta';end if;
+ if not exists(select 1 from public.vouchers where company_id=co and total=120.99 and public.vouchers.vat=21 and taxable=100) then raise exception 'Cambió importes originales';end if;
+ select * into v from public.vouchers where company_id=co and receipt_number=2;
+ proposal:=proposal||jsonb_build_object('reference','TAMPER','source_key','voucher:'||v.id::text,'date',v.date::text,'lines',jsonb_build_array(jsonb_build_object('account_id',expense,'debit','120.99','credit','0.00'),jsonb_build_object('account_id',debt,'debit','0.00','credit','120.99')));
+ begin perform public.save_book_record(p,proposal);raise exception 'Aceptó alterar IVA';exception when check_violation then null;end;
+ b:=jsonb_build_object('date','2026-10-10','description','Movimiento sintético','reference','PAGO-1','currency','ARS','document_id',doc,'kind','cash','flow','out','role','supplier','cuit',v.counterparty_cuit,'name',v.counterparty_name,'amount','40.00','cash_account_id',bank,'counterpart_account_id',debt,'category','commercial','voucher_id',v.id,'settles_id',null);
+ one:=public.save_book_record(p,b);two:=public.save_book_record(p,b||'{"reference":"PAGO-2","amount":"20.00"}');
+ b:=jsonb_build_object('date','2026-10-10','description','Débito agrupado sintético','reference','EXTRACTO','currency','ARS','document_id',doc,'kind','statement','amount','-60.00','cash_account_id',bank,'match_id',null,'match_ids',jsonb_build_array(one,two));
+ stmt:=public.save_book_record(p,b);
+ begin perform public.save_book_record(p,b||'{"reference":"DUP"}');raise exception 'Conciliación duplicada admitida';exception when check_violation then null;end;
+ begin perform public.void_book_record(one);raise exception 'Anuló pago vinculado';exception when check_violation then null;end;
+ perform public.save_book_record(p,b||jsonb_build_object('match_ids','[]'::jsonb),stmt);
+ begin perform public.save_book_record(p,b||'{"amount":"-59.00"}',stmt);raise exception 'Cambió el original al conciliar';exception when check_violation then null;end;
+ b:=jsonb_build_object('date','2026-10-10','description','Transferencia socio pendiente','reference','SOCIO','currency','ARS','document_id',doc,'kind','cash','flow','in','role','other','cuit',null,'name','Socio','amount','100.00','cash_account_id',bank,'counterpart_account_id',partner,'category','partners','voucher_id',null,'settles_id',null);
+ begin perform public.save_book_record(p,b);raise exception 'Clasificó socio sin revisión';exception when check_violation then null;end;
+ perform public.save_book_record(p,b||'{"partner_treatment":"loan"}');
+ if public.accounting_capabilities(co)->>'operating_version'<>'2' then raise exception 'No verifica activación';end if;
+ perform public.set_organization_member(org,'57000000-0000-4000-8000-000000000002','viewer');
+ perform set_config('request.jwt.claim.sub','57000000-0000-4000-8000-000000000002',true);
+ begin perform public.save_book_record(p,b||'{"reference":"VIEWER","partner_treatment":"loan"}');raise exception 'Escritura viewer';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub','57000000-0000-4000-8000-000000000001',true);
+ perform public.set_period_status(p,'closed','Cierre sintético revisado');
+ begin perform public.save_book_record(p,b||'{"reference":"CERRADO","partner_treatment":"loan"}');raise exception 'Escritura en cierre';exception when object_not_in_prerequisite_state then null;end;
+ raise notice 'ACEPTACIÓN SQL OK: tres compras, redondeo exacto, pagos parciales/agrupados, socio pendiente, roles y cierre.';
+end $$;
+rollback;

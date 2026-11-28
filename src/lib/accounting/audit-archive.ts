@@ -1,3 +1,4 @@
+import {batchStatsSchema,type BatchStats} from './batch-confirmation';
 import {z} from 'zod';
 import {readSource} from '@/lib/imports';
 import {IMPORT_MAX_ROWS} from '@/lib/imports/source';
@@ -32,18 +33,18 @@ export async function restoreAuditSettings(file:File,company:Company,month:strin
   else throw new Error('Campo de control inválido');
  }return {mapping,selected,coverage,circuit};
 }
-export function auditManifestCsv(company:Company,month:string,sourceDigest:string,xlsName:string,xlsHash:string,ids:Set<string>){if(ids.size>IMPORT_MAX_ROWS)throw new Error('El control del lote supera el máximo de filas.');return worksheetCsv([headers,...[...ids].map(id=>[...base(company,month,sourceDigest),'batch',id,JSON.stringify({xlsName,xlsHash})])]);}
+export function auditManifestCsv(company:Company,month:string,sourceDigest:string,xlsName:string,xlsHash:string,ids:Set<string>,stats?:BatchStats){if(ids.size>IMPORT_MAX_ROWS)throw new Error('El control del lote supera el máximo de filas.');return worksheetCsv([headers,...[...ids].map(id=>[...base(company,month,sourceDigest),'batch',id,JSON.stringify({xlsName,xlsHash,stats})])]);}
 export async function auditExportHistory(docs:Document[],read:(doc:Document)=>Promise<File>,company:Company,month:string,periodId:string){
  const own=docs.filter(d=>d.company_id===company.id&&d.organization_id===company.organization_id&&d.period_id===periodId&&d.category==='Papeles de trabajo');
  const manifests=own.filter(d=>d.name.startsWith(`xubio-lote-${month}-`)&&d.name.endsWith('.csv'));
- const ids=new Set<string>(),verifiedFiles=new Set<string>();const incomplete:string[]=[];
+ const ids=new Set<string>(),verifiedFiles=new Set<string>();const incomplete:string[]=[];const batches=new Map<string,{xlsName:string;xlsHash:string;ids:string[];stats?:BatchStats}>();
  for(const doc of manifests){const rows=await archiveRows(await read(doc),company,month);
   if(!rows.length)throw new Error('Lote vacío: falta verificar el historial de exportaciones.');
-  for(const row of rows){if(row[5]!=='batch')throw new Error('Lote inválido.');const info=z.object({xlsName:z.string().regex(/^xubio-asientos-20\d{2}-\d{2}-[a-f0-9]{16}\.xls$/),xlsHash:z.string().regex(/^[a-f0-9]{64}$/)}).parse(JSON.parse(row[7]));
+  for(const row of rows){if(row[5]!=='batch')throw new Error('Lote inválido.');const info=z.object({xlsName:z.string().regex(/^xubio-asientos-20\d{2}-\d{2}-[a-f0-9]{16}\.xls$/),xlsHash:z.string().regex(/^[a-f0-9]{64}$/),stats:batchStatsSchema.optional()}).parse(JSON.parse(row[7]));
    const files=own.filter(d=>d.name===info.xlsName);if(files.length!==1)throw new Error('Falta el XLS del lote o está repetido.');
-   if(!verifiedFiles.has(info.xlsName)){if(await digest(await (await read(files[0])).arrayBuffer())!==info.xlsHash)throw new Error('El XLS del lote no coincide con su huella.');verifiedFiles.add(info.xlsName);}ids.add(row[6]);
+   if(!verifiedFiles.has(info.xlsName)){if(await digest(await (await read(files[0])).arrayBuffer())!==info.xlsHash)throw new Error('El XLS del lote no coincide con su huella.');verifiedFiles.add(info.xlsName);}ids.add(row[6]);const batch=batches.get(info.xlsName)??{...info,ids:[]};if(!batch.ids.includes(row[6]))batch.ids.push(row[6]);batches.set(info.xlsName,batch);
   }
  }
  for(const doc of own.filter(d=>d.name.startsWith(`xubio-asientos-${month}-`)&&d.name.endsWith('.xls')))if(!verifiedFiles.has(doc.name))incomplete.push(doc.name);
- return {ids,incomplete,files:own.filter(d=>verifiedFiles.has(d.name))};
+ return {ids,incomplete,batches:[...batches.values()],files:own.filter(d=>verifiedFiles.has(d.name))};
 }

@@ -218,3 +218,15 @@ describe("lectura de archivos", () => {
     await expect(readSource(bytes, "libro.xlsx")).rejects.toThrow("partes incompatibles");
   });
 });
+
+test('admite hasta un centavo por comprobante sin cambiar el IVA, componentes ni total',async()=>{
+ for(const kind of ['purchases','sales'] as const)for(const total of ['121.01','120.99']){
+  const preview=await previewCsv(kind,[{...commonVoucher,taxable:'100.00',vat:'21.00',vat_rate_21:'21.00',total}]);
+  expect(preview.issues.filter(i=>i.severity==='error')).toEqual([]);expect(preview.issues).toContainEqual(expect.objectContaining({field:'total',severity:'warning',message:expect.stringContaining('redondeo admitida')}));expect(preview.vouchers[0]).toMatchObject({total,taxable:'100.00',vat:'21.00',untaxed:'0.00',other_taxes:'0.00',vat_breakdown:{'21':'21.00'}});
+ }
+ for(const total of ['-121.01','-120.99']){const preview=await previewCsv('purchases',[{...commonVoucher,receipt_type:'003',taxable:'-100.00',vat:'-21.00',vat_rate_21:'-21.00',total}]);expect(preview.issues.filter(i=>i.severity==='error')).toEqual([]);expect(preview.vouchers[0].total).toBe(total);}
+});
+test('rechaza diferencias de dos centavos y no extiende tolerancia a la discriminación de IVA',async()=>{
+ for(const total of ['121.02','120.98']){const preview=await previewCsv('purchases',[{...commonVoucher,taxable:'100.00',vat:'21.00',vat_rate_21:'21.00',total}]);expect(preview.vouchers).toHaveLength(0);expect(preview.issues).toContainEqual(expect.objectContaining({field:'total',severity:'error'}));}
+ const iva=await previewCsv('purchases',[{...commonVoucher,taxable:'100.00',vat:'21.01',vat_rate_21:'21.00',total:'121.01'}]);expect(iva.vouchers).toHaveLength(0);expect(iva.issues).toContainEqual(expect.objectContaining({field:'vat',severity:'error'}));
+});

@@ -1,3 +1,4 @@
+import {voucherTotalDifference} from "@/lib/workspace/voucher-totals";
 import { cents, decimalFromCents } from "@/lib/workspace/format";
 import type { Account, Company, Voucher, WorkspaceState } from "@/lib/workspace/model";
 import { worksheetCsv } from "@/lib/workspace/monthly-control";
@@ -109,6 +110,7 @@ export function bookCsv(records:BookRecord[],accounts:Account[]) {
 }
 
 export function voucherJournal(v:Voucher, mapping:{control:string;vat:string;other:string}):BookValues {
+ if(voucherTotalDifference(v)!==0n)throw new Error('El comprobante tiene una diferencia de redondeo. Prepará un asiento manual balanceado y definí la cuenta de redondeo antes de exportar; no se modificaron sus importes.');
  if(v.review_status!=="approved" || !v.account_id)throw new Error("El comprobante debe estar aprobado e imputado.");
  if(v.direction==='purchase' && v.deductible_vat===null)throw new Error("Definí el IVA computable, incluso si es cero.");
  const base=cents(v.taxable)+cents(v.untaxed)+cents(v.exempt), vat=cents(v.vat), other=cents(v.other_taxes), total=cents(v.total);

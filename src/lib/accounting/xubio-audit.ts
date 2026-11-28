@@ -1,3 +1,4 @@
+import {voucherTotalDifference} from "@/lib/workspace/voucher-totals";
 import {readSource,type SourceTable} from '@/lib/imports';
 import {cents,decimalFromCents} from '@/lib/workspace/format';
 import {worksheetCsv} from '@/lib/workspace/monthly-control';
@@ -120,6 +121,7 @@ export function makeCandidates(state:WorkspaceState,company:Company,periodId:str
   add(mapping.otherTaxes,sign*cents(v.other_taxes),'Otros tributos requieren discriminación y cuenta revisada.');
   if(cents(v.other_taxes)!==0n)blocked.push('Discriminá otros tributos en un asiento revisado antes de exportar.');
   add(purchase?mapping.suppliers:mapping.customers,-sign*cents(v.total),'Asigná la cuenta de proveedores/clientes.');
+  if(voucherTotalDifference(v)!==0n)blocked.push('Diferencia de redondeo: revisá el asiento y su cuenta de ajuste en Contabilidad antes de exportar.');
   if(v.review_status!=='approved')blocked.push('El comprobante no está aprobado.');
   if(!v.counterparty_name||!v.counterparty_cuit)blocked.push('Falta identificar la contraparte.');
   if(v.cost_center)blocked.push('El centro de costo debe revisarse en un asiento manual antes de este exportador.');

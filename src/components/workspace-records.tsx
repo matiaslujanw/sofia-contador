@@ -1,4 +1,5 @@
 "use client";
+import {voucherTotalDifference} from "@/lib/workspace/voucher-totals";
 
 import { Download, FileSpreadsheet, FileText, FileUp, FolderOpen, ListTree, Plus, ReceiptText, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -30,6 +31,7 @@ function VoucherForm({ voucher, editable, close }: { voucher: Voucher; editable:
   ];
   return <Modal title={editable ? "Revisar comprobante" : "Detalle del comprobante"}
     description={`${voucher.receipt_type} · ${String(voucher.point_of_sale).padStart(4, "0")}-${String(voucher.receipt_number).padStart(8, "0")} · ${dayLabel(voucher.date, { dateStyle: "short" }, locale)}`} close={close}>
+    {voucherTotalDifference(voucher)!==0n&&<p className="notice notice-warning">Diferencia de redondeo: {money(voucherTotalDifference(voucher),voucher.currency,locale)}. Se conservan los importes originales.</p>}
     <dl className="receipt-summary numbers">{amounts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{money(value, voucher.currency, locale)}</dd></div>)}</dl>
     {Object.entries(voucher.vat_breakdown ?? {}).length > 0 && <details className="mb-3 text-sm"><summary className="text-button cursor-pointer">Ver desglose de IVA</summary>
       <ul className="text-sm">{Object.entries(voucher.vat_breakdown).map(([rate, value]) => <li key={rate}>{rate}% · {money(String(value), voucher.currency, locale)}</li>)}</ul>
@@ -117,7 +119,7 @@ export function VouchersPage({ guide = false, closeGuide, initialDirection = "pu
           <td className="cell-nowrap">{entry.receipt_type}<small className="numbers">{String(entry.point_of_sale).padStart(4, "0")}-{String(entry.receipt_number).padStart(8, "0")}</small></td>
           <td className="cell-main">{entry.counterparty_name || "Sin identificar"}<small>{cuitLabel(entry.counterparty_cuit)}</small></td>
           <td><Badge tone={entry.review_status === "approved" ? "positive" : entry.review_status === "review" ? "warning" : "neutral"} dot>{reviewStatuses[entry.review_status]}</Badge></td>
-          <td className="cell-numeric">{money(entry.total, entry.currency, locale)}<small>{entry.currency}</small></td>
+          <td className="cell-numeric">{money(entry.total, entry.currency, locale)}<small>{entry.currency}</small>{voucherTotalDifference(entry)!==0n&&<small className="muted">Redondeo: {money(voucherTotalDifference(entry),entry.currency,locale)}</small>}</td>
           <td><div className="table-actions"><button type="button" className="button button-secondary" onClick={() => setSelected(entry)}>{editable ? "Revisar" : "Ver"}</button></div></td>
         </tr>)}</tbody>
       </table></div> : <Empty icon={ReceiptText} title={query || status ? "Sin comprobantes para estos filtros" : `Sin comprobantes de ${direction === "purchase" ? "compras" : "ventas"}`}

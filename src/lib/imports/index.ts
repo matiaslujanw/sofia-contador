@@ -302,7 +302,9 @@ function parseVoucher(
 
   if (MONEY_FIELDS.every((field) => money[field] !== null)) {
     const sum = MONEY_FIELDS.slice(0, -1).reduce((net, field) => net + asUnits(money[field]!), 0n);
-    if (sum !== asUnits(money.total!)) issue("total", `El total debe coincidir con netos, exento, IVA y otros tributos. Suma leída: ${fromUnits(sum)}; total del archivo: ${money.total}; diferencia: ${fromUnits(asUnits(money.total!)-sum)}.`);
+    const difference=asUnits(money.total!)-sum;
+    if(difference===1n||difference===-1n)issue('total',`Diferencia de redondeo admitida: ${fromUnits(difference)}. Se conservan el total y los componentes originales del comprobante.`,'warning');
+    else if(difference!==0n)issue("total", `El total debe coincidir con netos, exento, IVA y otros tributos (tolerancia máxima: 0.01). Suma leída: ${fromUnits(sum)}; total del archivo: ${money.total}; diferencia: ${fromUnits(difference)}.`);
   }
   if (money.vat && Object.keys(vatBreakdown).length &&
     Object.values(vatBreakdown).reduce((total, value) => total + asUnits(value), 0n) !== asUnits(money.vat)) {

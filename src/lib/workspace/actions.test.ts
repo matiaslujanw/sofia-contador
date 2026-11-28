@@ -98,3 +98,12 @@ test('el servidor valida y confirma IVA sumado por alícuotas con 10,5 %',async(
  expect(mapping.vat).toBe(-1);const form=new FormData();form.set('file',file);form.set('context',JSON.stringify({companyId,periodId,kind:'purchases',mapping,decimal:'point'}));
  expect((await confirmWorkspaceImport(form)).ok).toBe(true);expect(mocks.rpc).toHaveBeenCalledWith('confirm_import',expect.objectContaining({normalized_rows:[expect.objectContaining({vat:'10.50',total:'110.50',vat_breakdown:{'21':'0.00','10.5':'10.50'}})]}));
 });
+
+function roundingForm(total='121.01'){
+ const file=new File([`date;receipt_type;point_of_sale;receipt_number;counterparty_cuit;counterparty_name;currency;exchange_rate;taxable;untaxed;exempt;vat;other_taxes;total\n2026-11-05;001;1;801;30711111111;Proveedor sintetico;ARS;1;100;0;0;21;0;${total}`],'redondeo.csv',{type:'text/csv'});
+ const form=new FormData();form.set('file',file);return {file,form};
+}
+test('confirmación conserva los importes con redondeo en el RPC y señala la migración ausente',async()=>{
+ const {file,form}=roundingForm('120.99'),source=await readSource(await file.arrayBuffer(),file.name);form.set('context',JSON.stringify({companyId,periodId,kind:'purchases',mapping:suggestMapping('purchases',source.headers),decimal:'point'}));expect((await confirmWorkspaceImport(form)).ok).toBe(true);expect(mocks.rpc).toHaveBeenCalledWith('confirm_import',expect.objectContaining({normalized_rows:[expect.objectContaining({taxable:'100.00',vat:'21.00',total:'120.99',untaxed:'0.00',other_taxes:'0.00'})]}));
+ mocks.invalidate.mockClear();mocks.rpc.mockResolvedValueOnce({data:null,error:{code:'23514',message:'new row violates check constraint "vouchers_total_matches_components"'}});const rejected=await confirmWorkspaceImport(form);expect(rejected).toMatchObject({ok:false,message:expect.stringContaining('activar la tolerancia')});expect(mocks.invalidate).not.toHaveBeenCalled();
+});

@@ -77,3 +77,7 @@ Los asientos se confirman mediante `post_accounting_entry`, con saldo exacto, fe
 ## Configuración permanente y revisión fiscal sin tablas nuevas
 
 El circuito de docs/ACCOUNTING_WORKFLOW.md utiliza el archivo privado de documentos existente. Guarda CSV versionado de configuración por empresa y papeles por empresa/período, con parámetros validados, referencias, huellas de fuentes y resultados exactos. El respaldo de configuración se archiva en un período abierto y se consulta por empresa entre todos sus períodos, sin convertirlo en dato mensual. No modifica los maestros ni asientos del núcleo relacional, no migra ni elimina información anterior. Los movimientos financieros conservan sus validaciones y requisitos de activación previos. Una lectura fresca detecta revisiones nuevas antes de guardar; no se presenta como transacción atómica entre operadores. Las políticas y controles de Storage y períodos vigentes continúan aplicándose en el servidor.
+
+## Tolerancia de suma de comprobantes
+
+`20261128000200_voucher_rounding_tolerance.sql` cambia únicamente `vouchers_total_matches_components`: diferencia absoluta de hasta 0,01 entre total y componentes originales. No modifica filas, dominios monetarios, desglose de IVA, RLS, permisos ni restricciones del Diario. Funciona sobre la base original sin libro/núcleo y se entrega también como /activar-tolerancia-centavo.sql. La activación remota sigue pendiente de acceso administrativo. [Guía y pruebas](ROUNDING_TOLERANCE.md).

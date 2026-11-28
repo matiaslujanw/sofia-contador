@@ -219,7 +219,7 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
       </div>
 
       {disabled && <p className="notice">El período seleccionado no admite importaciones.</p>}
-      {error && <p className="notice notice-error" role="alert">{error}</p>}
+      {error && <div className="notice notice-error" role="alert"><p>{error}</p>{error.includes('activar la tolerancia')&&<div className="heading-actions mt-3"><a className="button button-secondary" href="/activar-tolerancia-centavo.sql" download>Descargar actualización de tolerancia</a><a className="text-button" href="https://github.com/matiaslujanw/sofia-contador/blob/main/docs/ROUNDING_TOLERANCE.md" target="_blank" rel="noreferrer">Instrucciones para Supabase</a></div>}</div>}
       {outcome && (
         <p className="notice notice-success" role="status">{outcomeMessage(outcome,kind)}</p>
       )}
@@ -261,7 +261,7 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
               </p>
             </div>
             {preview.issues.length > 0 && (
-              <div className={`notice ${hasErrors ? "notice-error" : ""}`} role={hasErrors ? "alert" : "status"}>
+              <div className={`notice ${hasErrors ? "notice-error" : "notice-warning"}`} role={hasErrors ? "alert" : "status"}>
                 <ul className="grid list-disc gap-1 pl-5">
                   {preview.issues.slice(0, 10).map(({ row, field, message }, index) => (
                     <li key={index}>
@@ -270,7 +270,7 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
                     </li>
                   ))}
                 </ul>
-                {preview.issues.length > 10 && <p className="mt-2">Quedan {preview.issues.length - 10} observaciones. Corregí las primeras para volver a validar.</p>}
+                {preview.issues.length > 10 && <p className="mt-2">Quedan {preview.issues.length - 10} observaciones. {hasErrors?"Corregí las primeras para volver a validar.":"Son advertencias para revisar antes de confirmar."}</p>}
               </div>
             )}
             {preview.vouchers.length > 0 && (

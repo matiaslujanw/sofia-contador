@@ -299,9 +299,11 @@ async function performWorkspaceImport(form: FormData): Promise<Result<ImportOutc
     const document = await storeFile(access, {
       ...context, category: context.kind === "accounts" ? "Plan de cuentas" : "Comprobantes",
     }, verified);
-    const result = checked(await access.supabase.rpc("confirm_import", {
+    const confirmation=await access.supabase.rpc("confirm_import", {
       target_period: context.periodId, source_document: document.id, import_kind: kind, file_sha256: fileHash, normalized_rows: normalized, source_duplicates: preview.duplicates,
-    }));
+    });
+    if(confirmation.error?.code==='23514'&&confirmation.error.message.includes('vouchers_total_matches_components'))throw new WorkspaceError('Falta activar la tolerancia de un centavo en Supabase. La base todavía exige una suma exacta y no se importaron los comprobantes.');
+    const result=checked(confirmation);
     return { ok: true, data: result as ImportOutcome };
   } catch (error) { return failure(error); }
 }

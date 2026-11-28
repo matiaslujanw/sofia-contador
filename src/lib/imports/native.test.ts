@@ -42,7 +42,7 @@ test('ARCA suma importes de IVA 21 y 10,5 por fila cuando el archivo no trae tot
  ]);
  const mapping=suggestMapping('purchases',table.headers);expect(mapping.vat).toBe(-1);
  const result=previewImport('purchases',table,mapping,{month:'2026-07'});expect(result.issues).toEqual([]);expect(result.vouchers.map(v=>v.vat)).toEqual(['21.00','42.00','10.50']);expect(result.vouchers[2].vat_breakdown).toEqual({'21':'0.00','10.5':'10.50'});
- table.rows[2].cells[15]='110.51';const invalid=previewImport('purchases',table,mapping,{month:'2026-07'});expect(invalid.vouchers).toHaveLength(2);expect(invalid.issues).toContainEqual(expect.objectContaining({field:'total',message:expect.stringContaining('diferencia: 0.01')}));
+ table.rows[2].cells[15]='110.52';const invalid=previewImport('purchases',table,mapping,{month:'2026-07'});expect(invalid.vouchers).toHaveLength(2);expect(invalid.issues).toContainEqual(expect.objectContaining({field:'total',message:expect.stringContaining('diferencia: 0.02')}));
 });
 
 test('una factura puede informar varias alícuotas y la suma no reemplaza un total IVA contradictorio',async()=>{

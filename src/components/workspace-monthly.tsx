@@ -1,5 +1,6 @@
 "use client";
 
+import {availableFeatures} from "@/lib/workspace/availability";
 import { bookScope, depreciation } from "@/lib/accounting/engine";
 import { ClipboardCheck, Download } from "lucide-react";
 import Link from "next/link";
@@ -50,7 +51,7 @@ export function MonthlyControlPage() {
     <Heading title="Control mensual" description={`${companyName(company)} · CUIT ${cuitLabel(company.cuit)} · ${monthLabel(month, locale)}`}
       actions={period && <button className="button button-secondary" type="button" onClick={() => downloadCsv(monthlyChecklistCsv(company, month, control), `${prefix}-checklist.csv`)}><Download size={16} aria-hidden="true" /> Exportar checklist</button>} />
     <p className="notice">Este apartado conserva controles y subtotales de comprobantes. La liquidación con banco, saldos anteriores y ajustes se prepara en <Link className="text-button" href={href('fiscal')}>Papel impositivo</Link>.</p>
-    {pendingAmortizations>0&&<p className="notice notice-warning">Hay {pendingAmortizations} amortizaciones del mes sin registrar. <Link className="text-button" href={href('contabilidad',{}, {tipo:'assets'})}>Revisar bienes de uso</Link></p>}
+    {availableFeatures(state).book&&pendingAmortizations>0&&<p className="notice notice-warning">Hay {pendingAmortizations} amortizaciones del mes sin registrar. <Link className="text-button" href={href('contabilidad',{}, {tipo:'assets'})}>Revisar bienes de uso</Link></p>}
     {!period ? <PeriodRequired /> : <>
       <section className="panel">
         <SectionHeading title="Pendientes detectados" subtitle="Estos controles usan los registros cargados; completarlos requiere revisión profesional." />
@@ -90,11 +91,9 @@ export function MonthlyControlPage() {
         </div>
       </section>
       <section className="panel">
-        <Link className="button button-primary mb-3" href={href("contabilidad")}>Abrir contabilidad operativa</Link>
-        <SectionHeading title="Integraciones y alcance" icon={ClipboardCheck} />
-        <p className="muted">ARCA: la importación actual usa archivos y asignación de columnas. Los vencimientos se cargan manualmente. TEM Tucumán: falta definir el municipio y sus reglas vigentes.</p>
-        <p className="muted mt-3">Xubio: el detalle de IVA usa CSV de trabajo. Desde Contabilidad operativa podés exportar asientos XLS según el modelo oficial; verificá nombres, circuito y una importación de prueba.</p>
-        <p className="muted mt-3">Contabilidad operativa reúne aperturas y saldos de cuentas corrientes, cobros y pagos parciales, devengamientos, vinculación de extractos, amortización lineal y asientos. Los informes usan solo registros contabilizados. La conciliación agrupada, conversiones de moneda y liquidaciones fiscales completas requieren una ampliación.</p>
+        <Link className="button button-primary mb-3" href={href('xubio')}>Abrir auditoría de Xubio</Link>
+        <SectionHeading title="Trabajo con ARCA y Xubio" icon={ClipboardCheck}/>
+        <p className="muted">Importá los comprobantes y el extracto, revisá el papel impositivo y compará los reportes de Xubio del mes. Las diferencias contables se revisan con sus respaldos antes de generar un lote.</p>
       </section>
     </>}
   </>;

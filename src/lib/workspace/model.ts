@@ -98,12 +98,12 @@ export type WorkspaceState = {
   organizations: Organization[]; members: Member[]; organization: Organization | null; companies: Company[]; periods: Period[];
   tasks: Task[]; documents: Document[]; accounts: Account[]; vouchers: Voucher[]; rules: ClassificationRule[];
   imports: ImportRecord[]; activity: AuditEvent[]; obligations: Obligation[];
-  bookRecords: BookRecord[]; accountingReady: boolean; operatingVersion?:number; core?:CoreState; companyDeletions?:CompanyDeletion[];
+  bookRecords: BookRecord[]; accountingReady: boolean; operatingVersion?:number; companyDeletionReady?:boolean; core?:CoreState; companyDeletions?:CompanyDeletion[];
 };
 
 export const emptyWorkspace: WorkspaceState = {
   organizations: [], members: [], organization: null, companies: [], periods: [], tasks: [], documents: [],
-  accounts: [], vouchers: [], rules: [], imports: [], activity: [], obligations: [], bookRecords: [], accountingReady: true, operatingVersion:2, core:emptyCore,
+  accounts: [], vouchers: [], rules: [], imports: [], activity: [], obligations: [], bookRecords: [], accountingReady: true, operatingVersion:2, companyDeletionReady:true, core:emptyCore,
 };
 
 export const defaultClassification: VoucherClassification = {

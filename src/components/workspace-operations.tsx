@@ -1,5 +1,6 @@
 "use client";
 
+import {availableFeatures} from "@/lib/workspace/availability";
 import {MonthActions} from "./month-actions";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Building2, ClipboardCheck, FileText, Lock, Pencil, Plus, Unlock } from "lucide-react";
@@ -90,12 +91,12 @@ export function CompaniesPage({ openNew = false }: { openNew?: boolean }) {
           <td><Badge tone={company.status === "active" ? "positive" : "neutral"} dot>{company.status === "active" ? "Activa" : "Archivada"}</Badge></td>
           <td><div className="table-actions"><Link className="button button-secondary" href={href("inicio", { companyId: company.id })}>Abrir</Link>
             {canEdit && <><button type="button" className="button button-secondary" onClick={() => setSurface(company)} aria-label={`Editar ${companyName(company)}`}><Pencil size={15} /> Editar</button>
-              <button type="button" className="button button-secondary" onClick={() => setArchive(company)}>{company.status === "active" ? "Archivar" : "Reactivar"}</button>{state.organization?.role==='owner'&&<button type="button" className="button button-danger" aria-label={`Eliminar ${companyName(company)}`} onClick={()=>setDeleting(company)}>Eliminar</button>}</>}
+              <button type="button" className="button button-secondary" onClick={() => setArchive(company)}>{company.status === "active" ? "Archivar" : "Reactivar"}</button>{state.organization?.role==='owner'&&availableFeatures(state).deletion&&<button type="button" className="button button-danger" aria-label={`Eliminar ${companyName(company)}`} onClick={()=>setDeleting(company)}>Eliminar</button>}</>}
           </div></td>
         </tr>)}</tbody>
       </table></div> : <Empty icon={Building2} title={search ? "Sin coincidencias" : "Todavía no hay empresas con este estado"} text={search ? "Probá con otro nombre o CUIT." : undefined} />}
     </section>
-    <PendingCompanyDeletionFiles/>
+    {availableFeatures(state).deletion&&<PendingCompanyDeletionFiles/>}
     {deleting&&<CompanyDeletionModal company={deleting} close={()=>setDeleting(null)}/>}
     {surface && canEdit && <CompanyForm company={surface === "new" ? undefined : surface} close={() => setSurface(null)} />}
     {archive && <Modal title={archive.status === "active" ? "Archivar empresa" : "Reactivar empresa"} description={companyName(archive)} close={() => setArchive(null)}>

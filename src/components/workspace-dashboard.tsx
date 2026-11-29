@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import {MonthActions} from "./month-actions";
-import {AccountingActivation} from "./accounting-activation";
+import {availableFeatures,sectionAvailable} from "@/lib/workspace/availability";
 import {brand} from "@/lib/brand";
 import { companyName, cuitLabel, initials, money, monthLabel } from "@/lib/workspace/format";
 import { companyInsights } from "@/lib/workspace/insights";
@@ -65,6 +65,7 @@ export function CompanyHome() {
     const absent=state.tasks.some(t=>t.period_id===period?.id&&t.title===(direction==='sale'?'Recepción de comprobantes emitidos':'Recepción de comprobantes recibidos')&&t.status==='not_applicable');
     return rows.length ? `${rows.length} comprobantes · ${rows.filter(v=>v.review_status!=='approved').length} por revisar` : absent?'Sin actividad declarado':'Pendiente de carga o declaración sin actividad';
   };
+  const features=availableFeatures(state);
   const extracts=docs.filter(d=>d.category==='Extractos bancarios').length;
   const fiscalSaved=docs.some(d=>d.name===`sofia-${month}-papel-impositivo.csv`);
   return <>
@@ -76,7 +77,6 @@ export function CompanyHome() {
     {!period&&<section className="notice">Este mes todavía no está iniciado. <Link className="text-button" href={href('cierre')}>Iniciar período</Link></section>}
     {period?.status==='closed'&&<p className="notice">Período cerrado: podés consultar sus registros. Para modificarlos se requiere la reapertura desde Checklist y cierre.</p>}
     {!accounts.length&&<p className="notice notice-warning">Primero importá el plan de cuentas de Xubio. Se guarda una sola vez por empresa. <Link className="text-button" href={href('cuentas')}>Cargar plan de cuentas</Link></p>}
-    <AccountingActivation/>
     <MonthActions/>
     <div className="monthly-workflow accounting-workflow" aria-label="Trabajo del mes">
       <section className="panel monthly-workflow-step">
@@ -95,33 +95,34 @@ export function CompanyHome() {
         <p className="muted text-sm">{fiscalSaved?'Hay un papel guardado: abrilo para recuperar fuentes y verificar su revisión.':'Revisá los cargos bancarios, saldos a favor y ajustes para preparar las DDJJ.'}</p>
         <Link className="button button-primary" href={href('fiscal')}>Abrir papel impositivo</Link>
       </section>
-      <section className="panel monthly-workflow-step">
+      {features.book&&<section className="panel monthly-workflow-step">
         <span className="workflow-number" aria-hidden="true">3</span>
         <SectionHeading title="Registrar y exportar asientos" subtitle="Vinculá cobros y pagos con clientes, proveedores, caja y bancos."/>
         <Link className="text-button" href={href('contabilidad',{}, {tipo:'cash'})}>Cobros, pagos y otros movimientos</Link>
         <Link className="button button-secondary" href={href('contabilidad',{}, {tipo:'journal'})}>Revisar asientos y exportar a Xubio</Link>
-      </section>
-      <section className="panel monthly-workflow-step">
+      </section>}
+      {!features.book&&<section className="panel monthly-workflow-step"><span className="workflow-number" aria-hidden="true">3</span><SectionHeading title="Auditar y exportar a Xubio" subtitle="Compará la documentación con los reportes de Xubio y revisá los posibles faltantes."/><Link className="button button-primary" href={href('xubio')}>Abrir auditoría de Xubio</Link></section>}
+      {features.book&&<section className="panel monthly-workflow-step">
         <span className="workflow-number" aria-hidden="true">4</span>
         <SectionHeading title="Devengar y pagar impuestos" subtitle="Generá la obligación y registrá su cancelación cuando efectivamente se pague."/>
         <Link className="button button-secondary" href={href('contabilidad',{}, {tipo:'accrual'})}>Impuestos y obligaciones de pago</Link>
-      </section>
+      </section>}
       <section className="panel monthly-workflow-step">
-        <span className="workflow-number" aria-hidden="true">5</span>
-        <SectionHeading title="Conciliar y cerrar el mes" subtitle="Revisá saldos bancarios, partidas pendientes y el checklist final."/>
-        <Link className="text-button" href={href('contabilidad',{}, {tipo:'reconciliation'})}>Conciliación bancaria</Link>
+        <span className="workflow-number" aria-hidden="true">{features.book?'5':'4'}</span>
+        <SectionHeading title={features.book?"Conciliar y cerrar el mes":"Revisar y cerrar el mes"} subtitle="Revisá la documentación, los controles y el checklist final."/>
+        {features.book&&<Link className="text-button" href={href('contabilidad',{}, {tipo:'reconciliation'})}>Conciliación bancaria</Link>}
         <Link className="button button-secondary" href={href('cierre')}>Abrir cierre</Link>
       </section>
     </div>
     <section className="panel"><SectionHeading title="Otros apartados"/><div className="heading-actions">
-      <Link className="button button-secondary" href={href('contabilidad',{}, {tipo:'assets'})}>Bienes de uso y amortizaciones</Link>
-      <Link className="button button-secondary" href={href('contabilidad',{}, {tipo:'reports'})}>Resultados y rentabilidad</Link>
+      {features.book&&<Link className="button button-secondary" href={href('contabilidad',{}, {tipo:'assets'})}>Bienes de uso y amortizaciones</Link>}
+      {features.book&&<Link className="button button-secondary" href={href('contabilidad',{}, {tipo:'reports'})}>Resultados y rentabilidad</Link>}
       <Link className="text-button" href={href('xubio')}>Auditoría de Xubio</Link>
     </div></section>
     <details className="panel occasional-tools">
       <summary>Datos de la empresa y otras tareas <span className="muted">· {accounts.length} cuentas activas</span></summary>
       <p className="muted text-sm mt-3">El plan de cuentas y los vencimientos habituales se configuran una vez. Usá las demás herramientas cuando correspondan.</p>
-      <div className="occasional-tool-links">{occasionalTools.filter(tool=>!('tab' in tool&&['assets','reconciliation'].includes(tool.tab))).map(tool=><Link key={tool.title} className="text-button" href={href(tool.section,{},'tab' in tool?{tipo:tool.tab}:undefined)}><tool.icon size={17} aria-hidden="true"/>{tool.title}</Link>)}</div>
+      <div className="occasional-tool-links">{occasionalTools.filter(tool=>sectionAvailable(state,tool.section)&&!('tab' in tool&&['assets','reconciliation'].includes(tool.tab))).map(tool=><Link key={tool.title} className="text-button" href={href(tool.section,{},'tab' in tool?{tipo:tool.tab}:undefined)}><tool.icon size={17} aria-hidden="true"/>{tool.title}</Link>)}</div>
       <Link className="text-button mt-3" href={href('control')}>Controles complementarios del mes</Link>
     </details>
   </>;

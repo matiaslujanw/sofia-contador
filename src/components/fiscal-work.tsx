@@ -1,4 +1,5 @@
 "use client";
+import {availableFeatures} from "@/lib/workspace/availability";
 import {activeTaxParameters} from '@/lib/accounting/tax-parameters';
 import {useEffect,useEffectEvent,useState} from 'react';
 import Link from 'next/link';
@@ -65,7 +66,6 @@ export function FiscalWorkPage(){
  <button className="button button-secondary" type="button" disabled={busy} onClick={()=>{if(!dirty||window.confirm('Se descartarán los cambios sin guardar. ¿Continuar?'))void recover();}}>Recuperar fuentes y papel guardado</button>
  </div><p className="muted text-sm mt-3">El archivo es un papel de trabajo: no presenta ni importa automáticamente las DDJJ. IVA se presenta en ARCA; IIBB en Rentas Tucumán y TEM en el municipio que corresponda. Conservá los acuses y comprobantes de presentación.</p>
  </section>
- <Link className="button button-primary" href={href('contabilidad',{}, {tipo:'cash'})}>Siguiente: cobros, pagos y otros movimientos</Link>
- <Link className="text-button" href={href('contabilidad',{}, {tipo:'accrual'})}>Devengar impuestos y registrar sus pagos</Link>
+ {availableFeatures(state).book?<><Link className="button button-primary" href={href('contabilidad',{}, {tipo:'cash'})}>Siguiente: cobros, pagos y otros movimientos</Link><Link className="text-button" href={href('contabilidad',{}, {tipo:'accrual'})}>Devengar impuestos y registrar sus pagos</Link></>:<Link className="button button-primary" href={href('xubio')}>Continuar con auditoría de Xubio</Link>}
  </>;
 }

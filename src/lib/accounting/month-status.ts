@@ -1,3 +1,4 @@
+import {availableFeatures} from '@/lib/workspace/availability';
 import {cents} from '@/lib/workspace/format';
 import type {Company,WorkspaceState} from '@/lib/workspace/model';
 import type {Section} from '@/lib/workspace/routes';
@@ -6,13 +7,13 @@ import {operatingBooks} from './operating-books';
 export type MonthAction={label:string;detail:string;section:Section;type?:string};
 export function monthStatus(state:WorkspaceState,company:Company,month:string){
  const period=state.periods.find(p=>p.company_id===company.id&&p.organization_id===company.organization_id&&p.month.startsWith(month)),vouchers=state.vouchers.filter(v=>v.company_id===company.id&&v.organization_id===company.organization_id&&v.period_id===period?.id),docs=state.documents.filter(d=>d.company_id===company.id&&d.organization_id===company.organization_id&&d.period_id===period?.id),records=bookScope(state,company,month),books=operatingBooks(state,company,month),pending:MonthAction[]=[];
- if(!state.accountingReady)pending.push({label:'Activar el libro operativo',detail:'No se pueden registrar asientos hasta aplicar y verificar las migraciones.',section:'contabilidad',type:'journal'});
+ const features=availableFeatures(state);
  for(const direction of ['purchase','sale'] as const){const own=vouchers.filter(v=>v.direction===direction),absent=state.tasks.some(t=>t.company_id===company.id&&t.period_id===period?.id&&t.title===(direction==='sale'?'Recepción de comprobantes emitidos':'Recepción de comprobantes recibidos')&&t.status==='not_applicable');if(!own.length&&!absent)pending.push({label:`Completar ${direction==='sale'?'ventas':'compras'}`,detail:'Cargá documentación o confirmá expresamente que no hubo actividad.',section:'preparacion',type:direction==='sale'?'ventas':'compras'});}
  const review=vouchers.filter(v=>v.review_status!=='approved'||!v.account_id||v.direction==='purchase'&&v.deductible_vat===null).length;
  if(review)pending.push({label:`Revisar ${review} comprobantes`,detail:'Definí imputación, IVA computable y aprobación antes de contabilizar.',section:'comprobantes'});
- const changed=vouchers.filter(v=>records.some(r=>r.payload.kind==='journal'&&r.payload.source_key===`voucher:${v.id}`&&voucherProposalChanged(v,r))).length;if(changed)pending.push({label:`Revisar ${changed} asientos cuyo origen cambió`,detail:'La clasificación fue modificada después de contabilizar. Regularizá el asiento con historial antes de exportar.',section:'contabilidad',type:'journal'});
+ const changed=vouchers.filter(v=>records.some(r=>r.payload.kind==='journal'&&r.payload.source_key===`voucher:${v.id}`&&voucherProposalChanged(v,r))).length;if(features.book&&changed)pending.push({label:`Revisar ${changed} asientos cuyo origen cambió`,detail:'La clasificación fue modificada después de contabilizar. Regularizá el asiento con historial antes de exportar.',section:'contabilidad',type:'journal'});
  const unposted=vouchers.filter(v=>!records.some(r=>r.payload.kind==='journal'&&r.payload.source_key===`voucher:${v.id}`)).length;
- if(unposted)pending.push({label:`Preparar ${unposted} asientos de comprobantes`,detail:'La importación del archivo no equivale al registro del asiento.',section:'comprobantes'});
+ if(features.proposals&&unposted)pending.push({label:`Preparar ${unposted} asientos de comprobantes`,detail:'La importación del archivo no equivale al registro del asiento.',section:'comprobantes'});
  if(!docs.some(d=>d.category==='Extractos bancarios'))pending.push({label:'Cargar y revisar extracto Comafi',detail:'Un extracto sin movimientos también debe cargarse; no se presume cero por ausencia.',section:'preparacion',type:'banco'});
  const bankBalances=records.filter(r=>r.period_id===period?.id&&r.payload.kind==='bank_balance');
  if(docs.some(d=>d.category==='Extractos bancarios')&&!bankBalances.length)pending.push({label:'Registrar saldos y conciliar el banco',detail:'El PDF guardado, incluso sin movimientos, no acredita el saldo del Mayor. Confirmá la apertura y el saldo final de cada cuenta.',section:'contabilidad',type:'reconciliation'});

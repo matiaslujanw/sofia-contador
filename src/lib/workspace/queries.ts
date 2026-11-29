@@ -59,7 +59,7 @@ export async function loadWorkspace(client: SupabaseClient, userId: string, orgI
   for (let offset = 0; ; offset += pageSize) {
     const result = await client.from("book_records").select("id,organization_id,company_id,period_id,payload").eq("organization_id", id).eq("voided", false).order("id").range(offset, offset + pageSize - 1);
     if (result.error) {
-      if (["42P01", "PGRST205"].includes(result.error.code)) { accountingReady = false; break; }
+      if (["42P01", "PGRST205", "42501"].includes(result.error.code)) { accountingReady = false; break; }
       throw new Error("No se pudo consultar el libro operativo.");
     }
     bookRecords.push(...result.data as unknown as BookRecord[]);
@@ -69,26 +69,26 @@ export async function loadWorkspace(client: SupabaseClient, userId: string, orgI
   if(accountingReady&&coreCompanyId&&companies.some(c=>c.id===coreCompanyId)){
     const capabilities=await client.rpc('accounting_capabilities',{target_company:coreCompanyId});
     if(!capabilities.error)operatingVersion=Number(capabilities.data?.operating_version??0);
-    else if(!['PGRST202','42883'].includes(capabilities.error.code))throw new Error('No se pudo verificar la versión del libro operativo.');
+    else if(!['PGRST202','42883','42501'].includes(capabilities.error.code))throw new Error('No se pudo verificar la versión del libro operativo.');
   }
   let core:CoreState={...emptyCore,ready:false};
   const check=await client.from('accounting_exercises').select('id').eq('organization_id',id).limit(1);
-  if(check.error&&!['42P01','PGRST205'].includes(check.error.code))throw new Error('No se pudo consultar el núcleo contable.');
+  if(check.error&&!['42P01','PGRST205','42501'].includes(check.error.code))throw new Error('No se pudo consultar el núcleo contable.');
   if(!check.error&&!coreCompanyId)core={...emptyCore,ready:true};
   if(!check.error&&coreCompanyId&&companies.some(c=>c.id===coreCompanyId&&c.organization_id===id)){const [exercises,profiles,equivalences,entries,lines,parties]=await Promise.all([
     rows<Exercise>(client,'accounting_exercises',id,'*',coreCompanyId),rows<AccountProfile>(client,'accounting_account_profiles',id,'*',coreCompanyId),rows<AccountEquivalence>(client,'accounting_equivalences',id,'*',coreCompanyId),
     rows<Entry>(client,'accounting_journal_entries',id,'*',coreCompanyId),rows<EntryLine>(client,'accounting_journal_lines',id,'id,organization_id,company_id,entry_id,position,account_id,party_id,debit::text,credit::text',coreCompanyId),rows<Party>(client,'accounting_parties',id,'*',coreCompanyId),
   ]);core={ready:true,exercises,profiles,equivalences,entries,lines,parties};}
-  let companyDeletions:CompanyDeletion[]=[];
+  let companyDeletions:CompanyDeletion[]=[];let companyDeletionReady=false;
   if(organization.role==='owner'){
    const pending=await client.from('company_deletions').select('*').eq('organization_id',id).eq('status','files_pending').order('created_at');
-   if(pending.error&&!['42P01','PGRST205'].includes(pending.error.code))throw new Error('No se pudo consultar la limpieza de empresas.');
-   if(!pending.error)companyDeletions=pending.data as CompanyDeletion[];
+   if(pending.error&&!['42P01','PGRST205','42501'].includes(pending.error.code))throw new Error('No se pudo consultar la limpieza de empresas.');
+   if(!pending.error){companyDeletions=pending.data as CompanyDeletion[];companyDeletionReady=true;}
   }
   if (activity.error || members.error) throw new Error("No se pudo consultar la actividad o membresía.");
   return {
     organizations, organization, companies: companies.map(normalizeCompany).sort((a, b) => a.legal_name.localeCompare(b.legal_name)),
-    periods, tasks, documents, accounts, vouchers, rules, imports, bookRecords, accountingReady, operatingVersion, core, companyDeletions,
+    periods, tasks, documents, accounts, vouchers, rules, imports, bookRecords, accountingReady, operatingVersion, companyDeletionReady, core, companyDeletions,
     activity: activity.data as AuditEvent[], members: members.data as Member[], obligations,
   };
 }

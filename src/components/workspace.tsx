@@ -19,6 +19,7 @@ import { confirmLocalImport, decodeLocal, downloadLocalDocument, readLocalDocume
 import type { WorkspaceState } from "@/lib/workspace/model";
 import { maxDocumentBytes, verifyDocument } from "@/lib/workspace/documents";
 import { getOnboarding } from "@/lib/workspace/onboarding";
+import {sectionAvailable} from "@/lib/workspace/availability";
 import { sections, workspaceHref, type Section, type Selection } from "@/lib/workspace/routes";
 import { monthSchema } from "@/lib/workspace/validation";
 import { AuditPage, CalendarPage, SettingsPage } from "./workspace-admin";
@@ -73,6 +74,7 @@ export function Workspace({ initial, section, mode, email, month, today, company
   const router = useRouter();
   const stored = useSyncExternalStore(mode === "demo" ? subscribeLocal : noLocalSubscribe, mode === "demo" ? localSnapshot : emptyLocalSnapshot, emptyLocalSnapshot);
   const state = mode === "demo" ? decodeLocal(stored, initial) : initial;
+  const activeSection=sectionAvailable(state,section)?section:'inicio';
   const [drawer, setDrawer] = useState(false);
   const [monthPicker, setMonthPicker] = useState(false);
   const [message, setMessage] = useState("");
@@ -98,7 +100,7 @@ export function Workspace({ initial, section, mode, email, month, today, company
   const scopeQuery = tourStep === null ? continuing : { ...continuing, recorrido: String(tourStep) };
   const href = (target: Section, override?: Partial<Selection>, extra?: Record<string, string>) =>
     workspaceHref(target, { ...selection, ...override }, extra);
-  const guideProps = { steps: mode === "auth" ? getOnboarding(state, selection) : [], section, selection, purpose, href };
+  const guideProps = { steps: mode === "auth" ? getOnboarding(state, selection) : [], section:activeSection, selection, purpose, href };
   const months = [...new Set([month, ...Array.from({ length: 13 }, (_, index) => shiftMonth(today.slice(0, 7), 2 - index)), ...state.periods.map((record) => record.month.slice(0, 7))])].sort().reverse();
 
   function notify(value: string) {
@@ -201,15 +203,15 @@ export function Workspace({ initial, section, mode, email, month, today, company
         {company&&<Link className="nav-link" aria-current={section==='datos'?'page':undefined} href={href('datos')} onClick={close}><Settings size={18}/>Configuración de empresa</Link>}
         {company&&<Link className="nav-link" aria-current={section==='cartera'?'page':undefined} href={href('cartera')} onClick={close}><Building2 size={18}/>Clientes y proveedores</Link>}
         <ul className="nav-list" aria-label={company ? 'Trabajo mensual' : 'Estudio'}>
-          {(company ? monthlyNav : [{id:'inicio' as const,label:'Empresas',icon:Building2}]).map(({id,label,icon:Icon}) =>
-            <li key={id}><Link className="nav-link" aria-current={section===id?'page':undefined} href={href(id,{},id==='contabilidad'?{tipo:'cash'}:undefined)} onClick={close}>
+          {(company ? monthlyNav.filter(item=>sectionAvailable(state,item.id)) : [{id:'inicio' as const,label:'Empresas',icon:Building2}]).map(({id,label,icon:Icon}) =>
+            <li key={id}><Link className="nav-link" aria-current={activeSection===id?'page':undefined} href={href(id,{},id==='contabilidad'?{tipo:'cash'}:undefined)} onClick={close}>
               <Icon size={19} aria-hidden="true"/><span>{label}</span>
             </Link></li>)}
         </ul>
-        {company && <details className="nav-more" key={section} open={companyNav.some(item=>item.id===section)||undefined}>
+        {company && <details className="nav-more" key={section} open={companyNav.some(item=>item.id===activeSection&&sectionAvailable(state,item.id))||undefined}>
           <summary>Herramientas de la empresa<ChevronDown size={15} aria-hidden="true"/></summary>
-          <ul className="nav-list">{companyNav.map(({id,label,icon:Icon}) => <li key={id}>
-            <Link className="nav-link" aria-current={section===id?'page':undefined} href={href(id)} onClick={close}><Icon size={18} aria-hidden="true"/>{label}</Link>
+          <ul className="nav-list">{companyNav.filter(item=>sectionAvailable(state,item.id)).map(({id,label,icon:Icon}) => <li key={id}>
+            <Link className="nav-link" aria-current={activeSection===id?'page':undefined} href={href(id)} onClick={close}><Icon size={18} aria-hidden="true"/>{label}</Link>
           </li>)}</ul>
         </details>}
         <details className="nav-more" open={section==='empresas'||section==='configuracion'||undefined}>
@@ -235,12 +237,12 @@ export function Workspace({ initial, section, mode, email, month, today, company
 
   const view = (() => {
     if (!organization) return <SettingsPage />;
-    switch (section) {
+    switch (activeSection) {
       case "cartera":return <CompanySetupPage directoryOnly key={`${company?.id}-${month}`}/>;
       case "datos":return <CompanySetupPage key={company?.id}/>;
       case "portal":return <PortalIvaPage key={`${company?.id}-${month}`}/>;
       case "fiscal":return <FiscalWorkPage key={`${company?.id}-${month}`}/>;
-      case 'nucleo':case 'diario':case 'mayor':case 'balance':return <CorePage view={section} key={`${company?.id}-${month}-${section}`}/>;
+      case 'nucleo':case 'diario':case 'mayor':case 'balance':return <CorePage view={activeSection} key={`${company?.id}-${month}-${section}`}/>;
       case 'compras':case 'ventas':return <VouchersPage initialDirection={section==='ventas'?'sale':'purchase'} key={`${company?.id}-${month}-${section}`}/>;
       case 'bancos':case 'impuestos':case 'estados':return <PendingCoreModule name={section==='bancos'?'Bancos':section==='impuestos'?'Impuestos':'Estados contables'}/>;
       case "inicio": return company ? <CompanyHome /> : <StudyDashboard />;
@@ -278,7 +280,7 @@ export function Workspace({ initial, section, mode, email, month, today, company
             </Dialog.Content></Dialog.Portal>
           </Dialog.Root>
           <div className="workspace-location">
-            <span className="route-name">{sections[section]}</span>
+            <span className="route-name">{sections[activeSection]}</span>
             <span className="mobile-brand" aria-hidden="true">Contabilidad</span>
             {mode === "demo" && <span className="demo-indicator" title="Datos ficticios. Usá archivos de prueba.">
               <FlaskConical size={14} aria-hidden="true" /> <span>Demo</span><span className="sr-only"> con datos ficticios</span>

@@ -1,4 +1,5 @@
 "use client";
+import {availableFeatures} from "@/lib/workspace/availability";
 import {voucherTotalDifference} from "@/lib/workspace/voucher-totals";
 
 import { Download, FileSpreadsheet, FileText, FileUp, FolderOpen, ListTree, Plus, ReceiptText, Sparkles } from "lucide-react";
@@ -122,7 +123,7 @@ export function VouchersPage({ guide = false, closeGuide, initialDirection = "pu
           <td className="cell-main">{entry.counterparty_name || "Sin identificar"}<small>{cuitLabel(entry.counterparty_cuit)}</small></td>
           <td><Badge tone={entry.review_status === "approved" ? "positive" : entry.review_status === "review" ? "warning" : "neutral"} dot>{reviewStatuses[entry.review_status]}</Badge></td>
           <td className="cell-numeric">{money(entry.total, entry.currency, locale)}<small>{entry.currency}</small>{voucherTotalDifference(entry)!==0n&&<small className="muted">Redondeo: {money(voucherTotalDifference(entry),entry.currency,locale)}</small>}</td>
-          <td><div className="table-actions"><button type="button" className="button button-secondary" onClick={() => setSelected(entry)}>{editable ? "Revisar" : "Ver"}</button>{editable&&entry.review_status==='approved'&&entry.account_id&&!state.bookRecords.some(r=>r.company_id===company?.id&&r.payload.kind==='journal'&&r.payload.source_key===`voucher:${entry.id}`)&&<button type="button" className="text-button" onClick={()=>setJournalId(entry.id)}>Preparar asiento</button>}</div></td>
+          <td><div className="table-actions"><button type="button" className="button button-secondary" onClick={() => setSelected(entry)}>{editable ? "Revisar" : "Ver"}</button>{editable&&availableFeatures(state).proposals&&entry.review_status==='approved'&&entry.account_id&&!state.bookRecords.some(r=>r.company_id===company?.id&&r.payload.kind==='journal'&&r.payload.source_key===`voucher:${entry.id}`)&&<button type="button" className="text-button" onClick={()=>setJournalId(entry.id)}>Preparar asiento</button>}</div></td>
         </tr>)}</tbody>
       </table></div> : <Empty icon={ReceiptText} title={query || status ? "Sin comprobantes para estos filtros" : `Sin comprobantes de ${direction === "purchase" ? "compras" : "ventas"}`}
         text={editable && !query && !status ? "Podés importar una planilla y revisar sus columnas antes de guardar." : undefined} />}

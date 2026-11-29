@@ -1,3 +1,4 @@
+import {sectionAvailable} from '@/lib/workspace/availability';
 import {cents,decimalFromCents} from '@/lib/workspace/format';
 import {worksheetCsv} from '@/lib/workspace/monthly-control';
 import type {Company,WorkspaceState,Task} from '@/lib/workspace/model';
@@ -20,7 +21,7 @@ export function reviewAccountingMonth(input:MonthlyAuditInput):MonthlyAuditRevie
  const own=(x:{company_id:string;organization_id?:string})=>x.company_id===company.id&&(!x.organization_id||x.organization_id===company.organization_id);
  const accounts=state.accounts.filter(own),tasks=state.tasks.filter(t=>own(t)&&t.period_id===period?.id);
  const vouchers=state.vouchers.filter(v=>own(v)&&v.period_id===period?.id),history=state.bookRecords.filter(r=>own(r)&&ids.has(r.period_id)),current=history.filter(r=>r.period_id===period?.id);
- const controls:AuditControl[]=[];const add=(control:AuditControl)=>controls.push(control);
+ const controls:AuditControl[]=[];const add=(control:AuditControl)=>controls.push(sectionAvailable(state,control.section)?control:{...control,section:'xubio',purpose:undefined,action:'Revisá esta operación en Xubio y contrastá los reportes con sus respaldos.'});
  const task=(...titles:string[])=>tasks.find(t=>titles.includes(t.title));
  const declared=(t:Task|undefined)=>t?.status==='completed'||t?.status==='not_applicable';
  if(!period)add({id:'period',title:'Iniciar el período de la empresa',status:'pending',detail:'No existe un período para el mes elegido.',action:'Abrí el período antes de guardar las cargas.',section:'cierre',basis:'scope'});
@@ -65,7 +66,7 @@ export function reviewAccountingMonth(input:MonthlyAuditInput):MonthlyAuditRevie
   ['missing','Revisar posibles asientos faltantes','Verificá cada operación, seleccioná los faltantes completos y generá el lote revisado.'],
   ['exported','Verificar lotes generados en Xubio','Importá o comprobá el lote guardado y cargá un Diario y saldos actualizados; descargar no confirma registración.'],
  ] as const){const count=audit.findings.filter(f=>f.status===status).length;add({id:'findings-'+status,title,status:count?(status==='missing'||status==='exported'?'pending':'review'):'checked',detail:`${count} operaciones en este estado dentro de las fuentes cargadas.`,action,section:'xubio',anchor:'xubio-hallazgos',basis:'automatic'});}
- if(!state.accountingReady)add({id:'ledger-scope',title:'Alcance del libro operativo',status:'review',detail:'El libro operativo de Sofía no está habilitado; sus devengamientos, pagos y amortizaciones no se verificaron automáticamente.',action:'Documentá los controles en el checklist y revisá la registración en Xubio. La ausencia de registros de Sofía no prueba que falten en Xubio.',section:'control',basis:'scope'});
+ if(!state.accountingReady)add({id:'ledger-scope',title:'Control contable con reportes de Xubio',status:'review',detail:'Los devengamientos, pagos y amortizaciones se verifican con Xubio y sus respaldos.',action:'Cargá los reportes del mes y documentá la revisión contable.',section:'xubio',basis:'scope'});
  const config=normalizeAccount(company.tax_obligations),taxes:{tax:string;title:string;applies:boolean;manual?:Task}[]=[
   {tax:'IVA',title:'Liquidación de IVA',applies:/iva/.test(config)||/responsable.*inscripto/.test(normalizeAccount(company.vat_status))},
   {tax:'IIBB',title:'Liquidación de Ingresos Brutos',applies:/iibb|ingresos brutos/.test(config)||!!company.gross_income_regime},

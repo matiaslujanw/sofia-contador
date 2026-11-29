@@ -105,7 +105,7 @@ function roundingForm(total='121.01'){
 }
 test('confirmación conserva los importes con redondeo en el RPC y señala la migración ausente',async()=>{
  const {file,form}=roundingForm('120.99'),source=await readSource(await file.arrayBuffer(),file.name);form.set('context',JSON.stringify({companyId,periodId,kind:'purchases',mapping:suggestMapping('purchases',source.headers),decimal:'point'}));expect((await confirmWorkspaceImport(form)).ok).toBe(true);expect(mocks.rpc).toHaveBeenCalledWith('confirm_import',expect.objectContaining({normalized_rows:[expect.objectContaining({taxable:'100.00',vat:'21.00',total:'120.99',untaxed:'0.00',other_taxes:'0.00'})]}));
- mocks.invalidate.mockClear();mocks.rpc.mockResolvedValueOnce({data:null,error:{code:'23514',message:'new row violates check constraint "vouchers_total_matches_components"'}});const rejected=await confirmWorkspaceImport(form);expect(rejected).toMatchObject({ok:false,message:expect.stringContaining('activar la tolerancia')});expect(mocks.invalidate).not.toHaveBeenCalled();
+ mocks.invalidate.mockClear();mocks.rpc.mockResolvedValueOnce({data:null,error:{code:'23514',message:'new row violates check constraint "vouchers_total_matches_components"'}});const rejected=await confirmWorkspaceImport(form);expect(rejected).toMatchObject({ok:false,message:expect.stringContaining('Excluí la fila')});expect(mocks.invalidate).not.toHaveBeenCalled();
 });
 
 test('el servidor relee el original, guarda la selección y envía solo la factura elegida',async()=>{

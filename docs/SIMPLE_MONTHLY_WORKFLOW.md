@@ -25,3 +25,11 @@ Se retiran del menú los accesos duplicados, las pantallas pendientes de Bancos/
 La carga continúa siendo por archivos, sin descarga autenticada de ARCA ni conexión directa a Xubio. Los motores existentes conservan su alcance documentado en XUBIO_AUDIT.md y etapa-1/ENTREGA.md. Esta entrega organiza las funciones existentes; no amplía comparaciones fiscales ni integra automáticamente el nuevo Diario propio con el motor anterior de auditoría. Los registros que no tengan fuentes suficientes siguen observados.
 
 No requiere migraciones nuevas. Las activaciones SQL previas del núcleo/eliminación continúan pendientes de acceso administrativo y no se consideran resueltas por este despliegue. No se modificaron datos reales de VIG.IA.
+
+## Recorrido con los módulos disponibles (29/11/2026)
+
+El menú y el inicio muestran únicamente las herramientas habilitadas en la base conectada. Sin libro operativo, el recorrido es **Cargar el mes → Papel impositivo → Auditoría de Xubio → Checklist y cierre**. La configuración permanente, el plan de cuentas, el directorio por CUIT, los originales y las cargas se conservan. Clientes y proveedores muestra sus comprobantes; los pagos y saldos se verifican en Xubio mientras el libro propio no esté disponible.
+
+Se retiran los accesos al libro, conciliación, devengamientos, bienes e informes propios cuando falta su soporte. Las rutas antiguas vuelven al inicio conservando empresa y mes. Las propuestas nuevas requieren verificar la versión del libro; un libro básico existente sigue disponible. El botón de eliminación permanente se ofrece solo cuando está disponible su soporte, conservando Archivar. No se solicitan activaciones desde el recorrido ni se borran tablas, documentos o migraciones.
+
+La disponibilidad se obtiene de consultas autenticadas; no cambia los permisos ni sustituye sus controles en el servidor. Los errores de conexión siguen informándose. Si la base rechaza un comprobante por una restricción anterior de redondeo, no se anuncia éxito: se indica excluir esa fila para cargar las restantes y revisar el comprobante por separado, conservando el original.

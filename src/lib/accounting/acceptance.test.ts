@@ -32,7 +32,7 @@ test('asiento alterado, cuenta agrupadora y diferencia mayor a un centavo quedan
 });
 test('mes vacío no se interpreta como documentación completa y las ventas sin actividad no piden importación',()=>{
  const f=vigiaAcceptanceFixture(),status=monthStatus(f.state,f.company,f.month);expect(status.review).toBe(3);expect(status.unposted).toBe(3);expect(status.pending.some(p=>p.label==='Completar ventas')).toBe(false);expect(status.pending.some(p=>p.label.includes('Comafi'))).toBe(true);
- f.state.accountingReady=false;expect(monthStatus(f.state,f.company,f.month).pending[0].label).toContain('Activar');
+ f.state.accountingReady=false;expect(monthStatus(f.state,f.company,f.month).pending.some(p=>p.label.includes('Activar'))).toBe(false);
 });
 test('parámetros fiscales permanentes respetan vigencia, actividad, jurisdicción y revisión tras reapertura',async()=>{
  const f=prepared(),id=crypto.randomUUID(),parameter={id,tax:'IIBB' as const,activity:'Seguridad sintética',jurisdiction:'Tucumán',from:'2026-10',to:null,rate:'3.5',evidence:'Norma sintética solo para pruebas'},setup={...defaultSetup,iva:true,iibb:true,taxParameters:[parameter]};

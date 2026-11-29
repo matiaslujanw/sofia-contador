@@ -6,7 +6,6 @@ import { voucherJournal } from "@/lib/accounting/engine";
 import {accountProperties} from '@/lib/accounting/core/engine';
 import { useWorkspace } from "./workspace-context";
 import { ActionForm, Field, Modal, Select, Input } from "./workspace-ui";
-import {AccountingActivation} from './accounting-activation';
 
 export function VoucherJournal({close,initialVoucherId=''}:{close:()=>void;initialVoucherId?:string}) {
  const {state,company,period,mutate,canEdit,mode,download}=useWorkspace();
@@ -21,9 +20,8 @@ export function VoucherJournal({close,initialVoucherId=''}:{close:()=>void;initi
  const field=(name:'control'|'vat'|'other'|'rounding',label:string)=><Field label={label}><Select value={mapping[name]} onChange={e=>setMapping({...mapping,[name]:e.target.value})} required><option value="">Elegí una cuenta</option>{accounts.map(a=><option value={a.id} key={a.id}>{a.code} · {a.name}</option>)}</Select></Field>;
  const doc=state.documents.find(d=>d.id===voucher?.document_id&&d.company_id===company.id);
  return <Modal title="Propuesta contable del comprobante" description="Revisá el respaldo, el IVA y las cuentas. La factura se reconoce a cuenta corriente; su cobro o pago se registra por separado." close={close}>
- <AccountingActivation/>
  {doc&&<button className="text-button mb-3" type="button" onClick={()=>void download(doc)}>Ver respaldo original</button>}
- <ActionForm close={close} label="Confirmar asiento balanceado" submit={async()=>{if(!enabled)throw new Error('Falta activar el libro y las propuestas en Supabase, o el período no admite registros.');if(!proposal)throw new Error(reason);await mutate({type:'book.save',periodId:period.id,values:proposal},'Asiento vinculado registrado.');}}>
+ <ActionForm close={close} label="Confirmar asiento balanceado" submit={async()=>{if(!enabled)throw new Error('Esta operación no está disponible para el período seleccionado. Volvé al mes de trabajo.');if(!proposal)throw new Error(reason);await mutate({type:'book.save',periodId:period.id,values:proposal},'Asiento vinculado registrado.');}}>
  <Field label="Comprobante aprobado" span><Select value={voucherId} onChange={e=>setVoucherId(e.target.value)} required><option value="">Elegí un comprobante</option>{vouchers.map(v=><option value={v.id} key={v.id}>{v.direction==='sale'?'Venta':'Compra'} · {v.counterparty_name} · {v.receipt_number} · {v.total}</option>)}</Select></Field>
  {field('control',voucher?.direction==='sale'?'Clientes / créditos por ventas':'Proveedores / deudas comerciales')}
  {voucher&&cents(voucher.vat)!==0n&&field('vat',voucher.direction==='sale'?'IVA débito fiscal':'IVA crédito fiscal computable')}

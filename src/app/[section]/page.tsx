@@ -1,11 +1,12 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { Workspace } from "@/components/workspace";
 import { requireWorkspaceAccess } from "@/lib/supabase/access";
 import { createDemoWorkspace } from "@/lib/workspace/demo";
 import { todayIn } from "@/lib/workspace/format";
 import { loadWorkspace } from "@/lib/workspace/queries";
-import { isSection, sections } from "@/lib/workspace/routes";
+import {sectionAvailable} from "@/lib/workspace/availability";
+import { isSection, sections, workspaceHref } from "@/lib/workspace/routes";
 import { parseTourStep } from "@/lib/workspace/tour";
 import { monthSchema } from "@/lib/workspace/validation";
 
@@ -31,6 +32,7 @@ export default async function WorkspacePage({ params, searchParams }: Props) {
     : await loadWorkspace(access.supabase, access.userId, organizationId,companyId);
   const currentDate = todayIn(state.organization?.timezone);
   const month = monthSchema.safeParse(query.mes).data ?? currentDate.slice(0, 7);
+  if(!sectionAvailable(state,section))redirect(workspaceHref('inicio',{organizationId:state.organization?.id,companyId,month}));
   const purpose = typeof query.tipo === "string" ? query.tipo : undefined;
 
   return <Workspace initial={state} section={section} mode={access.mode}

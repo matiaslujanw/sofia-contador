@@ -22,8 +22,8 @@ test('octubre: ARCA una vez, revisión, propuestas con centavo, banco sin movimi
  await page.goto(`/inicio?empresa=${company}&mes=${month}`);const pending=page.getByRole('region',{name:'Pendientes para completar el circuito'});await expect(pending).toContainText('3 comprobantes cargados · 0 por revisar · 3 asientos operativos');await expect(pending).not.toContainText('Completar ventas');await expect(pending).toContainText('Importar Diario detallado de Xubio');await page.screenshot({path:'/tmp/sofia-vigia-mes-ipad.png'});
 });
 
-test('la activación faltante no se presenta como un Diario terminado',async({page})=>{
- await page.goto(`/inicio?empresa=${company}&mes=${month}`);await page.evaluate(()=>{const key='sofia-contable-demo-v1',s=JSON.parse(localStorage.getItem(key)!);s.accountingReady=false;s.operatingVersion=0;localStorage.setItem(key,JSON.stringify(s));});await page.reload();const activation=page.getByRole('region',{name:'Activación contable'});await expect(activation).toContainText('Diario vacío no significa');await expect(activation.getByRole('link',{name:/20261126000100/})).toHaveAttribute('href','/activar-libro-operativo.sql');await expect(page.getByRole('link',{name:'Activar el libro operativo',exact:true})).toBeVisible();
+test('el mes omite módulos no disponibles y no pide activar Supabase',async({page})=>{
+ await page.goto(`/inicio?empresa=${company}&mes=${month}`);await page.evaluate(()=>{const key='sofia-contable-demo-v1',s=JSON.parse(localStorage.getItem(key)!);s.accountingReady=false;s.operatingVersion=0;s.core.ready=false;localStorage.setItem(key,JSON.stringify(s));});await page.reload();await expect(page.getByRole('region',{name:'Activación contable'})).toHaveCount(0);await expect(page.getByRole('main').getByRole('heading',{name:'Auditar y exportar a Xubio'})).toBeVisible();await expect(page.locator('a[href*="/contabilidad?"]')).toHaveCount(0);await expect(page.locator('a[href*="/diario?"]')).toHaveCount(0);
 });
 
 test('paga parcialmente dos veces, concilia un débito agrupado y exige revisar la naturaleza del socio',async({page})=>{

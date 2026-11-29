@@ -237,7 +237,7 @@ export function ImportPanel({ month, disabled = false, initialKind = "purchases"
       </div>
 
       {disabled && <p className="notice">El período seleccionado no admite importaciones.</p>}
-      {error && <div className="notice notice-error" role="alert"><p>{error}</p>{error.includes('activar la tolerancia')&&<div className="heading-actions mt-3"><a className="button button-secondary" href="/activar-tolerancia-centavo.sql" download>Descargar actualización de tolerancia</a><a className="text-button" href="https://github.com/matiaslujanw/sofia-contador/blob/main/docs/ROUNDING_TOLERANCE.md" target="_blank" rel="noreferrer">Instrucciones para Supabase</a></div>}</div>}
+      {error && <div className="notice notice-error" role="alert"><p>{error}</p></div>}
       {outcome && excludedRows.length > 0 && <p className="notice notice-warning">Se excluyeron {excludedRows.length} filas. No se importaron esas facturas; podés cargarlas con «Cargar comprobante manual». El original y el registro de selección se conservan.</p>}
       {outcome && (
         <p className="notice notice-success" role="status">{outcomeMessage(outcome,kind)}</p>

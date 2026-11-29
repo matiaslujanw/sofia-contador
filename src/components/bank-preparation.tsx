@@ -1,5 +1,6 @@
 "use client";
 
+import {availableFeatures} from "@/lib/workspace/availability";
 import {useState} from 'react';
 import Link from 'next/link';
 import {readComafiPdf} from '@/lib/imports/comafi';
@@ -39,7 +40,7 @@ export function BankPreparation(){
  {bankDocs.length>0&&<section className="mb-3" aria-label="Extractos guardados"><h3>Documentos ya guardados en este mes</h3><p className="muted text-sm mb-3">Abrí el análisis para recuperar los movimientos y las clasificaciones del último papel compatible guardado.</p><ul>{bankDocs.map(doc=><li className="mb-3" key={doc.id}><span>{doc.name}</span><div className="heading-actions"><button className="button button-secondary" type="button" disabled={busy} onClick={()=>void open(doc)} aria-label={`Abrir análisis ${doc.name}`}>Abrir análisis guardado</button><button className="button button-secondary" type="button" disabled={busy} onClick={()=>void download(doc).catch(reason=>setError(reason.message))} aria-label={`Descargar ${doc.name}`}>Descargar original</button></div></li>)}</ul></section>}
  {papers.length>0&&<details className="mb-3"><summary>{papers.length} papeles bancarios guardados</summary><ul>{papers.map(doc=><li key={doc.id}><button className="text-button" type="button" onClick={()=>void download(doc).catch(reason=>setError(reason.message))}>Descargar {doc.name}</button></li>)}</ul></details>}
  {file&&<ComafiReview key={version} file={file} month={month} locale={locale} initial={initial}/>}
- <div className="heading-actions"><Link className="button button-secondary" href={href('documentacion')}>Ver respaldos del mes</Link><Link className="button button-secondary" href={href('contabilidad',{}, {tipo:'cash'})}>Registrar cargos y movimientos</Link><Link className="button button-secondary" href={href('fiscal')}>Papel impositivo del mes</Link></div>
+ <div className="heading-actions"><Link className="button button-secondary" href={href('documentacion')}>Ver respaldos del mes</Link>{availableFeatures(state).book&&<Link className="button button-secondary" href={href('contabilidad',{}, {tipo:'cash'})}>Registrar cargos y movimientos</Link>}<Link className="button button-secondary" href={href('fiscal')}>Papel impositivo del mes</Link></div>
  <p className="muted mt-3">Analizar muestra una vista previa. Guardar resumen conserva el original; Guardar PDF y papel bancario conserva también las clasificaciones revisadas. Los asientos y el IVA computable se revisan después.</p>
  </section>;
 }

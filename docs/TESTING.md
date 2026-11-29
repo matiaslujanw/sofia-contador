@@ -148,3 +148,13 @@ PostgreSQL 17.12: diez migraciones, workflows, libro, núcleo, eliminación, cen
 Durante el desarrollo se corrigió el mensaje esperado de guardado fiscal y la etiqueta accesible del botón de comprobantes. Una expectativa inicial suponía un solo comprobante; se corrigió para verificar las cuatro filas reales del mismo CUIT. Las repeticiones finales pasaron. Sin cambios SQL; no corresponde repetir migraciones PostgreSQL. No se verificó una sesión administrativa de Supabase ni una importación real autenticada en Xubio o ARCA.
 
 Lint, TypeScript y compilaciones Next.js/portable aprobadas para esta entrega. Portable conserva los avisos preexistentes de `import.meta` en `unpdf`.
+
+## Datos permanentes y papel completo · 29/11/2026
+
+153 unitarias / 27 archivos aprobados. Nuevos casos verifican propuestas balanceadas con IVA 10,5 y centavo original, separación de factura/pago, rechazo de cuentas inactivas y orígenes ajenos/registrados/sin aprobar, exigencia de respaldo bancario y desdoblamiento de computabilidad parcial, y lectura del Excel completo con originales, sin actividad y observaciones.
+
+21 recorridos Chromium únicos aprobados entre ejecuciones: 13 de fiscal/disponibilidad/Vig.IA y ocho adicionales de plan permanente, preparación y ARCA mixto. Incluyen importación/carga manual/exclusiones, confirmación sin compras/ventas, banco, IVA sin duplicación, plan entre meses y edición sin período seleccionado, fechas guardadas y recargadas desde configuración, navegación iPad sin bloque superior, fuentes/alícuotas, descarga XLSX y recuperación de propuestas sin libro opcional. Captura del papel a 820 px inspeccionada; se retiraron identificadores internos visibles de los campos nuevos para usar etiquetas de la operación.
+
+Una ejecución del recorrido anterior de importación no completó la navegación a comprobantes en el servidor de desarrollo. Se agregó la espera explícita por URL y se repitió junto al papel y las pruebas fiscales; los ocho recorridos finales de esa ejecución pasaron. No se presume resuelta una causa de producción no observada. El resto de recorridos pasó en sus ejecuciones finales. Sin SQL, por lo que no hubo cambios que verificar con PostgreSQL; tampoco hubo conexión administrativa a Supabase ni presentación/importación real autenticada en ARCA/Xubio. Las propuestas son documentos de trabajo, no asientos confirmados.
+
+Lint, TypeScript y builds de producción Next.js/portable aprobados. Portable conserva avisos preexistentes de import.meta/unpdf.

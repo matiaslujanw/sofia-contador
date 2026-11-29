@@ -1,0 +1,39 @@
+"use client";
+import {useEffect,useEffectEvent,useState} from 'react';
+import {z} from 'zod';
+import Link from 'next/link';
+import {checkedFiscalEntry,emptyFiscalMapping,type FiscalMapping} from '@/lib/accounting/fiscal-detail';
+import {fiscalScope,type FiscalBanks,type FiscalInput} from '@/lib/accounting/fiscal-work';
+import {workFile,readWork,newestWork,hashWork} from '@/lib/accounting/work-archive';
+import {accountProperties} from '@/lib/accounting/core/engine';
+import {money,cents} from '@/lib/workspace/format';
+import {voucherTotalDifference} from '@/lib/workspace/voucher-totals';
+import {useWorkspace} from './workspace-context';
+import {Field,Input,Select,SectionHeading} from './workspace-ui';
+const schema=z.object({control:z.string().max(80),vat:z.string().max(80),other:z.string().max(80),rounding:z.string().max(80),rounding_reason:z.string().max(500)});
+export function FiscalEntries({banks,input,sourceHash}:{banks:FiscalBanks;input:FiscalInput;sourceHash:string}){
+ const {state,company,period,month,locale,canEdit,upload,currentDocuments,readDocument,href}=useWorkspace();
+ const [mappings,setMappings]=useState<Record<string,FiscalMapping>>({}),[baseId,setBaseId]=useState<string|null|undefined>(),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState(''),[dirty,setDirty]=useState(false);
+ const name=`sofia-${month}-propuestas-fiscales.csv`;
+ async function recover(){if(!company)return;setBusy(true);setError('');try{const doc=newestWork(await currentDocuments(),name),records=doc?await readWork(await readDocument(doc),company,month,'fiscal-entries-v1'):{};const next:Record<string,FiscalMapping>={};for(const [key,value] of Object.entries(records))if(key.startsWith('mapping:'))next[key.slice(8)]=schema.parse(value);setMappings(next);setBaseId(doc?.id??null);setDirty(false);setMessage(doc?(records.sourceHash===await hashWork({sourceHash,input})?'Propuestas recuperadas. Revisá antes de registrar o exportar.':'Las fuentes cambiaron: revisá las propuestas recuperadas.'):'');}catch{setBaseId(undefined);setError('No se pudieron recuperar las propuestas guardadas.');}finally{setBusy(false);}}
+ const recoverOnMount=useEffectEvent(recover);useEffect(()=>{const timer=setTimeout(()=>void recoverOnMount(),0);return()=>clearTimeout(timer);},[]);
+ if(!company||!period)return null;
+ const editable=canEdit&&company.status==='active'&&period.status==='open'&&!busy&&baseId!==undefined;
+ const accounts=state.accounts.filter(a=>a.company_id===company.id&&a.organization_id===company.organization_id&&a.status==='active'&&accountProperties(state,a).postable);
+ const vouchers=fiscalScope(state,company,month).vouchers.filter(v=>v.xubio_status!=='registered'&&!state.bookRecords.some(r=>r.company_id===company.id&&r.organization_id===company.organization_id&&r.payload.kind==='journal'&&r.payload.source_key===`voucher:${v.id}`));
+ const sources=[...vouchers,...banks.rows.filter(r=>['include','exclude'].includes(input.bank[r.id]?.treatment??''))];
+ function change(id:string,key:keyof FiscalMapping,value:string){setMappings({...mappings,[id]:{...(mappings[id]??emptyFiscalMapping()),[key]:value}});setDirty(true);setMessage('');}
+ return <details className="panel"><summary><strong>Asientos propuestos a partir de la documentación</strong></summary><SectionHeading title="Propuestas contables revisables" subtitle="Factura y pago son operaciones distintas. Estas propuestas no registran movimientos ni duplican el crédito fiscal del papel."/>
+ <p className="muted mb-3">Elegí las cuentas de tu plan. Los cargos vinculados a una compra quedan fuera para evitar duplicaciones. Transferencias, financiación, pagos comerciales y cargos con computabilidad parcial requieren su clasificación y respaldo por separado.</p>
+ {sources.map((source,index)=>{const invoice='direction' in source,sourceLabel=invoice?`${source.direction==='purchase'?'Compra':'Venta'} ${source.point_of_sale}-${source.receipt_number}`:`Movimiento ${source.date} …${source.account.slice(-4)} ${index+1}`,mapping=mappings[source.id]??emptyFiscalMapping();let proposal,reason='';try{proposal=checkedFiscalEntry(state,company,month,source,mapping,input);}catch(e){reason=e instanceof Error?e.message:'Revisá las cuentas.';}const field=(key:keyof FiscalMapping,label:string)=><Field label={label}><Select aria-label={`${label} · ${sourceLabel}`} value={mapping[key]} disabled={!editable} onChange={e=>change(source.id,key,e.target.value)}><option value="">Elegí una cuenta</option>{accounts.map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</Select></Field>;
+ return <details className="mb-3" key={source.id}><summary>{invoice?`${source.direction==='purchase'?'Compra':'Venta'} · ${source.counterparty_name} · ${source.receipt_number}`:`Banco · ${source.description}`} · {proposal?'Balanceado · propuesta':'Por revisar'}</summary>
+ <div className="form-grid mt-3">
+ {invoice?<>{field('control',source.direction==='purchase'?'Proveedores':'Clientes')}{cents(source.vat)!==0n&&field('vat',source.direction==='purchase'?'IVA crédito fiscal':'IVA débito fiscal')}{cents(source.other_taxes)!==0n&&field('other','Otros tributos: revisar composición')}{voucherTotalDifference(source)!==0n&&<>{field('rounding','Redondeo')}<Field label="Criterio de redondeo"><Input aria-label={`Criterio de redondeo · ${sourceLabel}`} value={mapping.rounding_reason} disabled={!editable} maxLength={500} onChange={e=>change(source.id,'rounding_reason',e.target.value)}/></Field></>}</>:<>{field('control','Cuenta Banco Comafi')}{field('other','Cuenta del cargo o impuesto bancario')}</>}
+ </div>{reason&&<p className="notice mt-3">{reason}</p>}
+ {proposal?.kind==='journal'&&<div className="table-wrap mt-3"><table aria-label={`Propuesta ${sourceLabel}`}><thead><tr><th>Cuenta</th><th>Debe</th><th>Haber</th></tr></thead><tbody>{proposal.lines.map((l,i)=><tr key={i}><td>{accounts.find(a=>a.id===l.account_id)?.name}</td><td>{money(l.debit,'ARS',locale)}</td><td>{money(l.credit,'ARS',locale)}</td></tr>)}</tbody></table></div>}
+ </details>;})}
+ {!sources.length&&<p>No hay operaciones pendientes de propuesta: cargá y revisá los comprobantes y el banco.</p>}
+ {error&&<p role="alert" className="notice notice-error">{error}</p>}{message&&<p role="status" className="notice">{message}</p>}{dirty&&<p className="muted">Cuentas propuestas sin guardar.</p>}
+ <div className="heading-actions"><button className="button button-secondary" disabled={!editable||!dirty} type="button" onClick={async()=>{setBusy(true);setError('');try{if((newestWork(await currentDocuments(),name)?.id??null)!==baseId)throw new Error('Existe una revisión nueva. Recuperala antes de guardar.');const entries=sources.flatMap(s=>{try{const entry=checkedFiscalEntry(state,company,month,s,mappings[s.id]??emptyFiscalMapping(),input);return entry.kind==='journal'?entry.lines.map((line,i)=>[`line:${s.id}:${i}`,{...line,source:s.id,date:entry.date,description:entry.description}] as const):[];}catch{return [];}});const file=workFile(company,month,'fiscal-entries-v1',name,{sourceHash:await hashWork({sourceHash,input}),...Object.fromEntries(Object.entries(mappings).map(([id,m])=>[`mapping:${id}`,schema.parse(m)])),...Object.fromEntries(entries)});const saved=await upload('Papeles de trabajo',file);setBaseId(saved.id);setDirty(false);setMessage('Propuestas guardadas como papel de trabajo; no registradas en Xubio ni en el Diario.');}catch(e){setError(e instanceof Error?e.message:'No se pudo guardar.');}finally{setBusy(false);}}}>Guardar propuestas del papel</button><button className="text-button" type="button" disabled={busy} onClick={()=>{if(!dirty||window.confirm('Se descartarán las cuentas sin guardar. ¿Continuar?'))void recover();}}>Recuperar propuestas</button><Link className="text-button" href={href('xubio')}>Comparar con lo registrado en Xubio</Link></div>
+ </details>;
+}

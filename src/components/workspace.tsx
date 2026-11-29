@@ -49,7 +49,6 @@ const monthlyNav = [
 ] as const;
 const companyNav = [
   {id:'xubio',label:'Auditoría de Xubio',icon:ShieldCheck},
-  {id: 'cuentas', label: 'Plan de cuentas', icon: ListTree},
   {id: 'comprobantes', label: 'Compras y ventas cargadas', icon: ReceiptText},
   {id: 'control', label: 'Controles complementarios', icon: ClipboardCheck},
   {id: 'calendario', label: 'Vencimientos fiscales', icon: CalendarDays},
@@ -200,8 +199,11 @@ export function Workspace({ initial, section, mode, email, month, today, company
       </Link>
       <nav aria-label="Navegación principal" className="nav-groups">
         {company && <Link className="text-button" href={href("inicio", { companyId: undefined })} onClick={close}>← Todas las empresas</Link>}
-        {company&&<Link className="nav-link" aria-current={section==='datos'?'page':undefined} href={href('datos')} onClick={close}><Settings size={18}/>Configuración de empresa</Link>}
-        {company&&<Link className="nav-link" aria-current={section==='cartera'?'page':undefined} href={href('cartera')} onClick={close}><Building2 size={18}/>Clientes y proveedores</Link>}
+        {company&&<div><p className="muted text-sm">Datos de la empresa</p><ul className="nav-list" aria-label="Datos de la empresa">
+          <li><Link className="nav-link" aria-current={activeSection==='cuentas'?'page':undefined} href={href('cuentas')} onClick={close}><ListTree size={18}/>1. Plan de cuentas de Xubio</Link></li>
+          <li><Link className="nav-link" aria-current={activeSection==='cartera'?'page':undefined} href={href('cartera')} onClick={close}><Building2 size={18}/>2. Clientes y proveedores</Link></li>
+          <li><Link className="nav-link" aria-current={activeSection==='datos'?'page':undefined} href={href('datos')} onClick={close}><Settings size={18}/>Datos e impuestos</Link></li>
+        </ul></div>}
         <ul className="nav-list" aria-label={company ? 'Trabajo mensual' : 'Estudio'}>
           {(company ? monthlyNav.filter(item=>sectionAvailable(state,item.id)) : [{id:'inicio' as const,label:'Empresas',icon:Building2}]).map(({id,label,icon:Icon}) =>
             <li key={id}><Link className="nav-link" aria-current={activeSection===id?'page':undefined} href={href(id,{},id==='contabilidad'?{tipo:'cash'}:undefined)} onClick={close}>
@@ -297,7 +299,7 @@ export function Workspace({ initial, section, mode, email, month, today, company
                   <option key={entry.id} value={entry.id}>{companyName(entry)}</option>)}
               </Select>
             </label>}
-            {company && section!=="cuentas" && section!=="datos" && !(section==="documentacion"&&purpose==="cuentas") && <label className="with-icon"><CalendarDays size={16} aria-hidden="true" /><span className="sr-only">Período</span>
+            {company && section!=="cuentas" && section!=="datos" && section!=="cartera" && !(section==="documentacion"&&purpose==="cuentas") && <label className="with-icon"><CalendarDays size={16} aria-hidden="true" /><span className="sr-only">Período</span>
               <Select value={month} onChange={(event) => event.target.value === "otro" ? setMonthPicker(true) : navigate(href(section, { month: event.target.value }, scopeQuery))}>
                 {months.map((item) => <option value={item} key={item}>{monthLabel(item, locale)}</option>)}<option value="otro">Otro período…</option>
               </Select>

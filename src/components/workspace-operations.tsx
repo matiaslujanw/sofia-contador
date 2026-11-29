@@ -1,7 +1,6 @@
 "use client";
 
 import {availableFeatures} from "@/lib/workspace/availability";
-import {MonthActions} from "./month-actions";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Building2, ClipboardCheck, FileText, Lock, Pencil, Plus, Unlock } from "lucide-react";
 import Link from "next/link";
@@ -18,7 +17,7 @@ import { ActionForm, Badge, Empty, Field, Heading, Input, Modal, Progress, Searc
 
 const provinces = ["Buenos Aires", "Ciudad Autónoma de Buenos Aires", "Catamarca", "Chaco", "Chubut", "Córdoba", "Corrientes", "Entre Ríos", "Formosa", "Jujuy", "La Pampa", "La Rioja", "Mendoza", "Misiones", "Neuquén", "Río Negro", "Salta", "San Juan", "San Luis", "Santa Cruz", "Santa Fe", "Santiago del Estero", "Tierra del Fuego", "Tucumán"];
 
-function CompanyForm({ company, close }: { company?: Company; close: () => void }) {
+export function CompanyForm({ company, close }: { company?: Company; close: () => void }) {
   const { state, mutate } = useWorkspace();
   const [error, setError] = useState("");
   const org = state.organization!;
@@ -152,7 +151,7 @@ export function ClosingPage({ guide = false, closeGuide }: { guide?: boolean; cl
     closeGuide?.();
   }
 
-  return <><MonthActions/>
+  return <>
     <Heading title="Cierre mensual" description={`${company ? companyName(company) + " · " : ""}${monthLabel(month, locale)}`}
       actions={period && canEdit && company?.status === "active" && <>{editable && <button type="button" className="button button-secondary" onClick={() => setTask("new")}><Plus size={17} /> Nueva tarea</button>}
         <button type="button" className="button button-primary" onClick={() => setPeriodDialog(true)}>{period.status === "open" ? <Lock size={16} /> : <Unlock size={16} />}{period.status === "open" ? "Cerrar período" : "Reabrir período"}</button></>} />

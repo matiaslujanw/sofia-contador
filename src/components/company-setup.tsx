@@ -13,13 +13,14 @@ import {readSource} from '@/lib/imports';
 import {worksheetCsv} from '@/lib/workspace/monthly-control';
 import {downloadBook} from './workspace-book';
 import {useWorkspace} from './workspace-context';
-import {CompanyRequired} from './workspace-operations';
+import {CompanyRequired,CompanyForm} from './workspace-operations';
 import {Badge,Field,Heading,Input,SectionHeading,Modal,Select} from './workspace-ui';
 
 export function CompanySetupPage({directoryOnly=false}:{directoryOnly?:boolean}){
  const {state,company,canEdit,upload,currentDocuments,readDocument,href,month,locale}=useWorkspace();
  const [setup,setSetup]=useState<CompanySetup>(defaultSetup),[baseId,setBaseId]=useState<string|null|undefined>(),[busy,setBusy]=useState(false),[dirty,setDirty]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [search,setSearch]=useState(''),[roleFilter,setRoleFilter]=useState<'all'|'customer'|'supplier'>('all'),[ledger,setLedger]=useState<PortfolioRow|null>(null);
+ const [editingCompany,setEditingCompany]=useState(false);
  const [editing,setEditing]=useState<string|null>(null);
  async function recover(){if(!company)return;setBusy(true);setError('');try{const doc=newestWork(await currentDocuments(true),companySetupName);setSetup(doc?await readSetup(await readDocument(doc),company):structuredClone(defaultSetup));setBaseId(doc?.id??null);setDirty(false);setEditing(null);}catch(e){setBaseId(undefined);setError(e instanceof Error?e.message:'No se pudo recuperar la configuración.');}finally{setBusy(false);}}
  const recoverOnMount=useEffectEvent(recover);
@@ -62,6 +63,8 @@ export function CompanySetupPage({directoryOnly=false}:{directoryOnly?:boolean})
  {error&&<p className="notice notice-error" role="alert">{error}</p>}{notice&&<p className="notice notice-success" role="status">{notice}</p>}
  {!state.periods.some(p=>p.company_id===company.id&&p.status==='open')&&<p className="notice notice-warning">Para archivar esta configuración necesitás iniciar el primer período de respaldo de la empresa. La configuración se conservará entre meses. <Link className="text-button" href={href('cierre')}>Iniciar período</Link></p>}
  {dirty&&<p className="notice notice-warning">Hay cambios sin guardar en la configuración.</p>}
+ {!directoryOnly&&<section className="panel"><SectionHeading title="Datos de la empresa" subtitle="Información permanente; se conserva para todos los meses." action={canEdit&&<button className="button button-secondary" onClick={()=>setEditingCompany(true)}>Editar datos de la empresa</button>}/><dl className="receipt-summary"><div><dt>Inicio de actividades</dt><dd>{company.start_date??'Sin definir'}</dd></div><div><dt>Cierre de ejercicio</dt><dd>{company.fiscal_year_end?`${company.fiscal_year_end.slice(3)}/${company.fiscal_year_end.slice(0,2)}`:'Sin definir'}</dd></div></dl></section>}
+ {editingCompany&&<CompanyForm company={company} close={()=>setEditingCompany(false)}/>}
  {!directoryOnly&&<section className="panel"><SectionHeading title="Plan de cuentas" subtitle="Se importa una vez por empresa y se modifica cuando sea necesario."/><p className="mb-3">{state.accounts.filter(a=>a.company_id===company.id&&a.status==='active').length} cuentas activas</p><Link className="button button-secondary" href={href('cuentas')}>Ver o modificar plan de cuentas</Link></section>}
  {!directoryOnly&&<section className="panel"><SectionHeading title="Impuestos y jurisdicción" subtitle="Tucumán · régimen local. No se asignan alícuotas automáticamente."/>
  <div className="heading-actions mb-3">{(['iva','iibb','tem'] as const).map(t=><label className="check-field" key={t}><input type="checkbox" checked={setup[t]} disabled={!editable} onChange={e=>change({...setup,[t]:e.target.checked})}/>{t==='iibb'?'IIBB Tucumán':t.toUpperCase()}</label>)}</div>

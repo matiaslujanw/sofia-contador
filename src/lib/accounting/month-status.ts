@@ -2,7 +2,7 @@ import {availableFeatures} from '@/lib/workspace/availability';
 import {cents} from '@/lib/workspace/format';
 import type {Company,WorkspaceState} from '@/lib/workspace/model';
 import type {Section} from '@/lib/workspace/routes';
-import {bookScope,statementMatches,voucherProposalChanged} from './engine';
+import {bookScope,partyAccounting,statementMatches,voucherProposalChanged} from './engine';
 import {operatingBooks} from './operating-books';
 export type MonthAction={label:string;detail:string;section:Section;type?:string};
 export function monthStatus(state:WorkspaceState,company:Company,month:string){
@@ -22,5 +22,6 @@ export function monthStatus(state:WorkspaceState,company:Company,month:string){
  if(unmatched)pending.push({label:`Conciliar ${unmatched} movimientos bancarios`,detail:'Vinculá los pagos o cobros, sin volver a computar la factura.',section:'contabilidad',type:'reconciliation'});
  if(!docs.some(d=>d.name===`sofia-${month}-papel-impositivo.csv`))pending.push({label:'Preparar y revisar impuestos',detail:'IVA, IIBB local y TEM según configuración. Alícuotas y municipio pendientes requieren definición.',section:'fiscal'});
  const paper=docs.filter(d=>d.name===`sofia-${month}-papel-impositivo.csv`).sort((a,b)=>b.created_at.localeCompare(a.created_at))[0];if(paper&&(period?.updated_at&&period.updated_at>paper.created_at||state.activity.some(a=>a.company_id===company.id&&a.period_id===period?.id&&a.entity==='vouchers'&&a.created_at>paper.created_at)))pending.push({label:'Revisar vigencia del papel guardado',detail:'El período se modificó o hubo revisiones posteriores. Revalidá sus fuentes antes de usar saldos o exportar.',section:'fiscal'});
+ if(features.book){const parties=partyAccounting(state,company,month);if(parties.issues.length)pending.push({label:'Revisar cuentas corrientes contra Mayor',detail:parties.issues.join(' '),section:'cartera'});}
  return {period,pending,loaded:vouchers.length,review,unposted,books};
 }

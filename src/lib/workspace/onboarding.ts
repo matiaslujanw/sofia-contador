@@ -21,6 +21,7 @@ export type OnboardingStep = {
 };
 
 export const sectionGuide = {
+  exportar:"Revisá y exportá los asientos confirmados de Sofía, sin cargar reportes de Xubio.",
   portal:'Compará con el relevamiento del Portal IVA y generá únicamente formatos de operaciones verificadas.',
   cartera:"Consultá por CUIT las cuentas corrientes, sus movimientos y el directorio permanente de clientes y proveedores.",
   datos:"Configurá el plan, los impuestos y el directorio permanente de clientes y proveedores. No se vuelven a cargar todos los meses.",

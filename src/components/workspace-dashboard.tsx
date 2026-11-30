@@ -97,9 +97,9 @@ export function CompanyHome() {
         <span className="workflow-number" aria-hidden="true">3</span>
         <SectionHeading title="Registrar y exportar asientos" subtitle="Vinculá cobros y pagos con clientes, proveedores, caja y bancos."/>
         <Link className="text-button" href={href('contabilidad',{}, {tipo:'cash'})}>Cobros, pagos y otros movimientos</Link>
-        <Link className="button button-secondary" href={href('contabilidad',{}, {tipo:'journal'})}>Revisar asientos y exportar a Xubio</Link>
+        <Link className="button button-secondary" href={href('exportar')}>Exportar asientos confirmados a Xubio</Link>
       </section>}
-      {!features.book&&<section className="panel monthly-workflow-step"><span className="workflow-number" aria-hidden="true">3</span><SectionHeading title="Auditar y exportar a Xubio" subtitle="Compará la documentación con los reportes de Xubio y revisá los posibles faltantes."/><Link className="button button-primary" href={href('xubio')}>Abrir auditoría de Xubio</Link></section>}
+      {!features.book&&<section className="panel monthly-workflow-step"><span className="workflow-number" aria-hidden="true">3</span><SectionHeading title="Preparar declaraciones juradas" subtitle="Revisá el papel impositivo y los archivos admitidos para Portal IVA."/><Link className="button button-primary" href={href('portal')}>Preparar documentación para ARCA</Link></section>}
       {features.book&&<section className="panel monthly-workflow-step">
         <span className="workflow-number" aria-hidden="true">4</span>
         <SectionHeading title="Devengar y pagar impuestos" subtitle="Generá la obligación y registrá su cancelación cuando efectivamente se pague."/>
@@ -112,11 +112,11 @@ export function CompanyHome() {
         <Link className="button button-secondary" href={href('cierre')}>Abrir cierre</Link>
       </section>
     </div>
-    <section className="panel"><SectionHeading title="Otros apartados"/><div className="heading-actions">
+    {features.book&&<section className="panel"><SectionHeading title="Otros apartados"/><div className="heading-actions">
       {features.book&&<Link className="button button-secondary" href={href('contabilidad',{}, {tipo:'assets'})}>Bienes de uso y amortizaciones</Link>}
       {features.book&&<Link className="button button-secondary" href={href('contabilidad',{}, {tipo:'reports'})}>Resultados y rentabilidad</Link>}
-      <Link className="text-button" href={href('xubio')}>Auditoría de Xubio</Link>
-    </div></section>
+      <Link className="text-button" href={href('exportar')}>Exportar a Xubio</Link>
+    </div></section>}
     <details className="panel occasional-tools">
       <summary>Datos de la empresa y otras tareas <span className="muted">· {accounts.length} cuentas activas</span></summary>
       <p className="muted text-sm mt-3">El plan de cuentas y los vencimientos habituales se configuran una vez. Usá las demás herramientas cuando correspondan.</p>

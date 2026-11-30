@@ -1,4 +1,5 @@
 export const sections = {
+  exportar:"Exportar a Xubio",
   portal:"Portal IVA",
   cartera:"Clientes y proveedores",
   datos:"Configuración de empresa",fiscal:"Papel impositivo",

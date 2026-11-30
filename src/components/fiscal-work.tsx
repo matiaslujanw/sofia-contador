@@ -32,6 +32,7 @@ export function FiscalWorkPage(){
  const numeric=(tax:TaxName,key:keyof TaxInput,label:string)=><Field label={`${tax} · ${label}`}><Input inputMode="decimal" value={String(data.taxes[tax][key])} disabled={!editable} onChange={e=>updateTax(tax,{[key]:e.target.value.replace(',','.')})}/></Field>;
  const issues=result?.issues??[];
  return <>
+ <p className="mb-3"><Link className="text-button" href={href('portal')}>Archivos para Portal IVA</Link> · La presentación de la DDJJ se revisa en el portal.</p>
  <Heading title="Papel impositivo" description={`${companyName(company)} · ${monthLabel(month,locale)} · ARS`} actions={<Link className="button button-secondary" href={href('preparacion')}>Volver a las cargas</Link>}/>
  {error&&<p className="notice notice-error" role="alert">{error}</p>}{notice&&<p className="notice" role="status">{notice}</p>}{dirty&&<p className="notice notice-warning">Cambios sin guardar en el papel impositivo.</p>}
  <FiscalSources banks={banks} input={data}/>
@@ -72,6 +73,6 @@ export function FiscalWorkPage(){
  <button className="button button-secondary" type="button" disabled={busy} onClick={()=>{if(!dirty||window.confirm('Se descartarán los cambios sin guardar. ¿Continuar?'))void recover();}}>Recuperar fuentes y papel guardado</button>
  </div><p className="muted text-sm mt-3">El archivo es un papel de trabajo: no presenta ni importa automáticamente las DDJJ. IVA se presenta en ARCA; IIBB en Rentas Tucumán y TEM en el municipio que corresponda. Conservá los acuses y comprobantes de presentación.</p>
  </section>
- {availableFeatures(state).book?<><Link className="button button-primary" href={href('contabilidad',{}, {tipo:'cash'})}>Siguiente: cobros, pagos y otros movimientos</Link><Link className="text-button" href={href('contabilidad',{}, {tipo:'accrual'})}>Devengar impuestos y registrar sus pagos</Link></>:<Link className="button button-primary" href={href('xubio')}>Continuar con auditoría de Xubio</Link>}
+ {availableFeatures(state).book?<><Link className="button button-primary" href={href('contabilidad',{}, {tipo:'cash'})}>Siguiente: cobros, pagos y otros movimientos</Link><Link className="text-button" href={href('contabilidad',{}, {tipo:'accrual'})}>Devengar impuestos y registrar sus pagos</Link></>:<Link className="button button-primary" href={href('portal')}>Preparar documentación para Portal IVA</Link>}
  </>;
 }

@@ -9,7 +9,7 @@ export function availableFeatures(state:WorkspaceState){return {
 };}
 export function sectionAvailable(state:WorkspaceState,section:Section){
  if(['bancos','impuestos','estados'].includes(section))return false;
- if(section==='contabilidad')return availableFeatures(state).book;
+ if((section==='contabilidad'||section==='exportar'))return availableFeatures(state).book;
  if(['nucleo','diario','mayor','balance'].includes(section))return availableFeatures(state).core;
  return true;
 }

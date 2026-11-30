@@ -29,6 +29,7 @@ import { AccountsPage, DocumentsPage, VouchersPage } from "./workspace-records";
 import { WorkspaceGuide } from "./workspace-onboarding";
 import {CompanySetupPage} from "./company-setup";
 import {PortalIvaPage} from "./portal-iva";
+import {DirectExportPage} from "./direct-export";
 import {FiscalWorkPage} from "./fiscal-work";
 import { BookPage } from "./workspace-book";
 import { XubioAuditPage } from "./workspace-xubio-audit";
@@ -45,10 +46,11 @@ const monthlyNav = [
   {id: 'preparacion', label: 'Cargar el mes', icon: FileText},
   {id: 'fiscal', label: 'Papel impositivo', icon: ReceiptText},
   {id: 'contabilidad', label: 'Registración y conciliación', icon: LayoutList},
+  {id:'exportar',label:'Exportar a Xubio',icon:FileText},
   {id: 'cierre', label: 'Checklist y cierre', icon: ClipboardCheck},
 ] as const;
 const companyNav = [
-  {id:'xubio',label:'Auditoría de Xubio',icon:ShieldCheck},
+  {id:'xubio',label:'Comparación histórica (opcional)',icon:ShieldCheck},
   {id: 'comprobantes', label: 'Compras y ventas cargadas', icon: ReceiptText},
   {id: 'control', label: 'Controles complementarios', icon: ClipboardCheck},
   {id: 'calendario', label: 'Vencimientos fiscales', icon: CalendarDays},
@@ -240,6 +242,7 @@ export function Workspace({ initial, section, mode, email, month, today, company
   const view = (() => {
     if (!organization) return <SettingsPage />;
     switch (activeSection) {
+      case "exportar":return <DirectExportPage key={`${company?.id}-${month}`}/>;
       case "cartera":return <CompanySetupPage directoryOnly key={`${company?.id}-${month}`}/>;
       case "datos":return <CompanySetupPage key={company?.id}/>;
       case "portal":return <PortalIvaPage key={`${company?.id}-${month}`}/>;

@@ -23,7 +23,7 @@ test('octubre: ARCA una vez, revisión, propuestas con centavo, banco sin movimi
 });
 
 test('el mes omite módulos no disponibles y no pide activar Supabase',async({page})=>{
- await page.goto(`/inicio?empresa=${company}&mes=${month}`);await page.evaluate(()=>{const key='sofia-contable-demo-v1',s=JSON.parse(localStorage.getItem(key)!);s.accountingReady=false;s.operatingVersion=0;s.core.ready=false;localStorage.setItem(key,JSON.stringify(s));});await page.reload();await expect(page.getByRole('region',{name:'Activación contable'})).toHaveCount(0);await expect(page.getByRole('main').getByRole('heading',{name:'Auditar y exportar a Xubio'})).toBeVisible();await expect(page.locator('a[href*="/contabilidad?"]')).toHaveCount(0);await expect(page.locator('a[href*="/diario?"]')).toHaveCount(0);
+ await page.goto(`/inicio?empresa=${company}&mes=${month}`);await page.evaluate(()=>{const key='sofia-contable-demo-v1',s=JSON.parse(localStorage.getItem(key)!);s.accountingReady=false;s.operatingVersion=0;s.core.ready=false;localStorage.setItem(key,JSON.stringify(s));});await page.reload();await expect(page.getByRole('region',{name:'Activación contable'})).toHaveCount(0);await expect(page.getByRole('main').getByRole('heading',{name:'Preparar declaraciones juradas'})).toBeVisible();await expect(page.locator('a[href*="/contabilidad?"]')).toHaveCount(0);await expect(page.locator('a[href*="/diario?"]')).toHaveCount(0);
 });
 
 test('paga parcialmente dos veces, concilia un débito agrupado y exige revisar la naturaleza del socio',async({page})=>{

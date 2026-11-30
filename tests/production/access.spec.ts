@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 // NODE_ENV=production must reject even SOFIA_DEMO_MODE=1 on localhost. Never relax the private gate for tests.
-for(const route of ['inicio','comprobantes','contabilidad','xubio','portal','datos'])test(`producción exige acceso privado en ${route}`,async({page})=>{
+for(const route of ['inicio','comprobantes','contabilidad','xubio','portal','datos','exportar'])test(`producción exige acceso privado en ${route}`,async({page})=>{
  await page.goto(`/${route}?empresa=10000000-0000-4000-8000-000000000010&mes=2026-10`);await expect(page).toHaveURL(/\/ingresar/);await expect(page.getByRole('main')).not.toContainText('Proveedor sintético');
 });
 test('producción conserva disponibles las instrucciones SQL sin exponer registros privados',async({request})=>{

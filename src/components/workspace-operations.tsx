@@ -1,5 +1,6 @@
 "use client";
 
+import {monthStatus} from "@/lib/accounting/month-status";
 import {availableFeatures} from "@/lib/workspace/availability";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Building2, ClipboardCheck, FileText, Lock, Pencil, Plus, Unlock } from "lucide-react";
@@ -167,6 +168,7 @@ export function ClosingPage({ guide = false, closeGuide }: { guide?: boolean; cl
     </section>}
     {company && !period && <PeriodRequired />}
     {period && <>
+      {company&&<section className="panel"><SectionHeading title="Revisión de la contabilidad de Sofía" subtitle="Pendientes detectados en los registros propios; no requiere reportes de Xubio."/>{!state.accountingReady&&<p className="notice">La registración definitiva no está disponible. Los documentos y propuestas guardados no acreditan un mes contabilizado.</p>}<ul>{monthStatus(state,company,month).pending.filter(p=>p.section!=='contabilidad'||state.accountingReady).map((p,i)=><li key={i}><Link className="text-button" href={href(p.section,{},p.type?{tipo:p.type}:undefined)}>{p.label}</Link><p className="muted text-sm">{p.detail}</p></li>)}</ul></section>}
       <section className="panel closing-summary">
         <div className="flex flex-wrap justify-between gap-2"><h2>Avance del checklist</h2><Badge tone={period.status === "closed" ? "positive" : "accent"} dot>{period.status === "closed" ? "Período cerrado" : "Período abierto"}</Badge></div>
         <div className="flex flex-wrap items-center justify-between gap-2"><p className="muted text-sm">{progress.complete} de {progress.total} tareas aplicables completadas</p><strong className="numbers">{progress.percent}%</strong></div>

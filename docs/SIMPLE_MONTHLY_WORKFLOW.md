@@ -109,3 +109,13 @@ El módulo lee el último papel del período y verifica la huella de las fuentes
 Las vistas por impuesto guardan el mismo papel mensual completo existente. La aprobación sigue requiriendo los controles comunes y todos los impuestos configurados; mostrar una vista individual no aprueba ni borra el resto. Los saldos y respaldos se recuperan por empresa y período, con restricciones de rol y cierre existentes. No se modifica el formato de los archivos anteriores. El ejemplo Cliente A permanece como ayuda separada y de solo lectura, bajo un desplegable.
 
 La presentación en ARCA/Rentas/municipio, el tratamiento especial de operaciones o el prorrateo que corresponda requieren revisión profesional. Este paso organiza y detalla el circuito existente; no certifica integración remota ni cambia permisos de Supabase.
+
+## Control previo entre Libro IVA y comprobantes
+
+Dentro de cada empresa: **Impuestos → Cruzar Libro IVA y comprobantes**. Seleccioná el mes, indicá un código del cliente y cargá Libro compras/ventas y recibidos/emitidos, usando códigos de contraparte iguales en ambas fuentes. En los listados vacíos, declaralo expresamente y confirmá cada fuente. La falta de un archivo no se interpreta como sin actividad.
+
+El resultado muestra cantidades por categoría y primero las diferencias; **Mostrar también coincidencias** permite ver todas las identidades. Duplicados, diferencias reales, redondeos, documentación faltante y casos especiales conservan sus filas y una acción sugerida. Los totales incluyen las copias originales y se separan por moneda; no son un cálculo del impuesto. Se puede descargar el Excel completo y un mensaje para pedir respaldos. No se envía el mensaje ni se carga o elimina un comprobante como resultado del control.
+
+**Guardar control y originales** conserva el trabajo por empresa/mes, con recuperación y control de nueva versión. Repetir el mismo guardado o recargar el mismo archivo no duplica documentación ni comprobantes; descargar tampoco registra operaciones. Cambiar la revisión del período retira las confirmaciones para exigir revisión de las fuentes. El rol de consulta y el período cerrado no permiten editar ni guardar. Conserva los originales archivados para consulta.
+
+Se admiten CSV/Excel tabulares con mapeo, hasta 1.000 filas por fuente y 3 MB por archivo. Las bases e IVA se pueden sumar únicamente desde componentes expresamente informados cuando falta su total; no se inventa una alícuota. Las exportaciones concretas no verificadas, TXT oficiales fijos y aduana necesitan una muestra anonimizada antes de afirmar compatibilidad. Alcance detallado en IMPORT_FORMATS.md. El comparador Portal IVA existente mantiene su función separada y no usa este cruce como prueba de lo registrado remotamente.

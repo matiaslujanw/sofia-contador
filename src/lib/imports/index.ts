@@ -141,7 +141,7 @@ export function templateCsv(kind: ImportKind): string {
   return `\uFEFF${fieldsFor(kind).map(({ key }) => key).join(";")}\r\n`;
 }
 
-function fullDate(input: string): string | null {
+export function fullDate(input: string): string | null {
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(input);
   const argentine = /^(\d{1,2})([/-])(\d{1,2})\2(\d{4})$/.exec(input);
   const compact = /^(\d{4})(\d{2})(\d{2})$/.exec(input);
@@ -156,7 +156,7 @@ function fullDate(input: string): string | null {
     : null;
 }
 
-function decimalValue(input: string, format: DecimalFormat, scale: number, numeric: boolean): string {
+export function decimalValue(input: string, format: DecimalFormat, scale: number, numeric: boolean): string {
   let text = input.replace(/[\u00a0\u202f]/g, " ").trim();
   let negative = false;
   if (text.startsWith("(") && text.endsWith(")")) {

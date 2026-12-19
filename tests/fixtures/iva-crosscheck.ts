@@ -1,0 +1,4 @@
+import {crossFields} from '../../src/lib/accounting/iva-crosscheck';
+const row=(number:string,patch:Record<string,string>={})=>({date:'2026-10-05',period:'2026-10',type:'001',point:'1',number,party:'P1',currency:'ARS',fx:'1',net:'100.00',vat:'21.00',total:'121.00',rates:'21',rateVat:'21=21.00',deductible:'',status:'normal',...patch});
+const csv=(rows:Record<string,string>[])=>[crossFields.map(([key])=>key).join(';'),...rows.map(r=>crossFields.map(([key])=>r[key]??'').join(';'))].join('\r\n');
+export function crosscheckFiles(){return {book:csv([row('1'),row('2'),row('3'),row('3'),row('4'),row('5'),row('6'),row('7',{type:'003'})]),received:csv([row('1'),row('3'),row('4',{total:'122.00'}),row('5',{total:'121.01'}),row('6',{rates:'10.5',rateVat:'10.5=21.00'}),row('7',{type:'003'}),row('8')])};}

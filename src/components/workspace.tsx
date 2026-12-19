@@ -32,6 +32,7 @@ import {PortalIvaPage} from "./portal-iva";
 import {DirectExportPage} from "./direct-export";
 import {FiscalWorkPage} from "./fiscal-work";
 import {IvaExamplePage} from "./iva-example";
+import {IvaCrosscheckPage} from "./iva-crosscheck";
 import {CompanyTaxesPage} from "./company-taxes";
 import { BookPage } from "./workspace-book";
 import { XubioAuditPage } from "./workspace-xubio-audit";
@@ -251,7 +252,7 @@ export function Workspace({ initial, section, mode, email, month, today, company
       case "fiscal":return purpose==='ejemplo-iva'?<IvaExamplePage/>:<FiscalWorkPage focusTax={purpose==='iva'?'IVA':purpose==='iibb'?'IIBB':purpose==='tem'?'TEM':undefined} key={`${company?.id}-${month}-${purpose}`}/>;
       case 'nucleo':case 'diario':case 'mayor':case 'balance':return <CorePage view={activeSection} key={`${company?.id}-${month}-${section}`}/>;
       case 'compras':case 'ventas':return <VouchersPage initialDirection={section==='ventas'?'sale':'purchase'} key={`${company?.id}-${month}-${section}`}/>;
-      case 'impuestos':return <CompanyTaxesPage key={`${company?.id}-${month}`}/>;
+      case 'impuestos':return purpose==='control-iva'?<IvaCrosscheckPage key={`${company?.id}-${month}`}/>:<CompanyTaxesPage key={`${company?.id}-${month}`}/>;
       case 'bancos':case 'estados':return <PendingCoreModule name={section==='bancos'?'Bancos':'Estados contables'}/>;
       case "inicio": return company ? <CompanyHome /> : <StudyDashboard />;
       case "empresas": return <CompaniesPage key={purpose ?? "empresas"} openNew={purpose === "nueva"} />;

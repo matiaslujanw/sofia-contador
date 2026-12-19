@@ -36,6 +36,7 @@ export function FiscalWorkPage({focusTax}:{focusTax?:TaxName}={}){
  return <>
  <p><Link className="text-button" href={href('impuestos')}>← Impuestos de la empresa</Link></p>
  {exampleLink}
+ <p className="mb-3"><Link className="text-button" href={href('impuestos',{}, {tipo:'control-iva'})}>Controlar Libro IVA contra comprobantes</Link></p>
  <p className="mb-3"><Link className="text-button" href={href('portal')}>Archivos para Portal IVA</Link> · La presentación de la DDJJ se revisa en el portal.</p>
  <Heading title={focusTax?`Papel de trabajo de ${focusTax}`:"Papel impositivo"} description={`${companyName(company)} · ${monthLabel(month,locale)} · ARS`} actions={<Link className="button button-secondary" href={href('preparacion')}>Volver a las cargas</Link>}/>
  {error&&<p className="notice notice-error" role="alert">{error}</p>}{notice&&<p className="notice" role="status">{notice}</p>}{dirty&&<p className="notice notice-warning">Cambios sin guardar en el papel impositivo.</p>}

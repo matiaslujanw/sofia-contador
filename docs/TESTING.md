@@ -178,3 +178,15 @@ Nueve recorridos Chromium únicos aprobados entre ejecuciones: cinco de Vig.IA, 
 La prueba anterior de navegación tras recargar una importación se adelantaba a la recuperación del estado local. Se agregó una espera por los cuatro comprobantes persistidos antes de pulsar el enlace; en la repetición pasó junto al circuito completo. No se afirma una corrección del navegador de producción a partir de esa observación del entorno de desarrollo. Captura iPad del flujo inspeccionada. Sin SQL ni cambios Supabase; no se ejecutaron migraciones. La validación externa autenticada en Xubio/ARCA sigue pendiente.
 
 Lint, TypeScript, build Next.js y portable aprobados (avisos import.meta/unpdf preexistentes). Ocho controles de producción aprobados, incluyendo rutas privadas y SQL públicos sin registros. Supabase no se modificó; los asientos sintéticos se guardaron en el entorno de pruebas local, no en la empresa real.
+
+## Paso 2: vínculos de extracto con facturas y pagos
+
+170 unitarias/30 archivos aprobadas. Ocho casos nuevos cubren guardar propuesta sin factura contabilizada, alcance empresa/mes/PDF, pago parcial sin repetir gasto/IVA, cobro de cliente sin repetir ingreso/IVA, identidad estable, detección de reintento, moneda/fecha/sentido/saldo, sobrepago, cierre, cuenta ajena, contrapartida errónea y ambigüedad de una fila bancaria preexistente.
+
+Seis recorridos funcionales Chromium aprobados: dos nuevos de vínculos a 820 px (guardar/recuperar sin libro; pago parcial/conciliación con una sola cancelación), dos Comafi web existentes y regresiones de IVA bancario sin duplicación y circuito contable completo/Mayor/XLS. Caso nuevo: factura 363, pago 200, saldo de proveedor 163, un asiento de factura, un pago y una fila de conciliación, con recarga verificada. Captura iPad inspeccionada. Los primeros selectores de test usaban getByLabel exacto sobre selects envueltos en etiquetas; se corrigieron a rol combobox sin cambiar la operación.
+
+La prueba portable offline fue bloqueada por ERR_BLOCKED_BY_ADMINISTRATOR al navegar file:// en este entorno; no se deshabilitó esa política ni se afirma que pasó. Las verificaciones web se ejecutaron separadamente. La primera instalación npm no pudo usar su caché predeterminada; se completó con caché de tarea en /tmp, sin cambiar versiones ni el lockfile. Sin SQL ni cambios remotos Supabase. No se probó nueva importación autenticada en Xubio ni presentación ARCA.
+
+Se repitieron los dos casos nuevos después de agregar el rechazo de un cobro/pago compatible preexistente de la misma contraparte, aunque su referencia sea distinta: ambos pasaron. La última ejecución unitaria mantiene 170 casos aprobados; lint y tipos aprobados.
+
+Builds Next.js/portable aprobados; se conservan avisos preexistentes import.meta/unpdf. Ocho comprobaciones de acceso/privacidad en producción aprobadas. No hubo migraciones modificadas, por lo que no correspondió ejecutar PostgreSQL. Los permisos reales de la aplicación y la activación del libro no se modificaron.

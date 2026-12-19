@@ -1,5 +1,6 @@
 "use client";
 
+import {BankLinks} from "./bank-links";
 import {digest} from '@/lib/accounting/xubio-audit';
 import {BankRules} from './bank-rules';
 import { useState } from 'react';
@@ -42,7 +43,7 @@ export function ComafiReview({file,month,locale,initial}:{file:File;month:string
    </section>)}
    <BankRules result={result} reviewed={reviewed} change={next=>{setResult(next);setReviewed(false);setSaved(false);}}/>
    <p className="notice notice-warning mt-3">{result.warning}</p>
-   <p className="muted text-sm">Este papel no registra asientos ni modifica el IVA computable. Los impuestos bancarios quedan discriminados para revisar su tratamiento; las transferencias necesitan identificar su contraparte. El CSV es un papel de trabajo de Sofía. Los asientos para Xubio se preparan después, con las cuentas contables y la revisión fiscal.</p>
+   <p className="muted text-sm">Clasificar o guardar este papel conserva la revisión del extracto. Los impuestos bancarios requieren revisar su tratamiento en Papel impositivo. En el asistente de vínculos podés aplicar facturas o movimientos registrados; la registración y la conciliación se confirman por separado.</p>
    <label className="check-field mt-3"><input type="checkbox" checked={reviewed} disabled={saving} onChange={e=>{setReviewed(e.target.checked);setSaved(false);}}/>Revisé que el resumen corresponde a esta empresa, las clasificaciones y los importes</label>
    <div className="heading-actions mt-3"><button className="button button-secondary" type="button" disabled={saving} onClick={()=>{const url=URL.createObjectURL(new Blob([csv()],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}}>Descargar papel bancario CSV</button>
    <button className="button button-primary" type="button" disabled={!editable||!reviewed||saving||saved} onClick={async()=>{
@@ -52,6 +53,7 @@ export function ComafiReview({file,month,locale,initial}:{file:File;month:string
     finally{setSaving(false);}
    }}>{saving?'Guardando respaldos…':saved?'PDF y papel guardados':'Guardar PDF y papel bancario'}</button></div>
    {saved&&<p className="notice mt-3" role="status">PDF original y papel bancario guardados en Documentación de esta empresa y mes.</p>}
+   {saved&&reviewed&&<BankLinks key={`${result.source_sha256}:${result.month}`} result={result}/>}
   </div>}
  </div>;
 }

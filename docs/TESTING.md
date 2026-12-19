@@ -190,3 +190,11 @@ La prueba portable offline fue bloqueada por ERR_BLOCKED_BY_ADMINISTRATOR al nav
 Se repitieron los dos casos nuevos después de agregar el rechazo de un cobro/pago compatible preexistente de la misma contraparte, aunque su referencia sea distinta: ambos pasaron. La última ejecución unitaria mantiene 170 casos aprobados; lint y tipos aprobados.
 
 Builds Next.js/portable aprobados; se conservan avisos preexistentes import.meta/unpdf. Ocho comprobaciones de acceso/privacidad en producción aprobadas. No hubo migraciones modificadas, por lo que no correspondió ejecutar PostgreSQL. Los permisos reales de la aplicación y la activación del libro no se modificaron.
+
+## Ejemplo privado de IVA: Cliente A, octubre de 2026
+
+176 pruebas unitarias en 31 archivos aprobadas, incluyendo seis nuevas: cálculo exacto con el motor existente (a pagar 28.799,99), signos de notas y totales por alícuota, copia duplicada excluida, centavo original conservado, aislamiento de estado y contenido del Excel de siete hojas. Modificar el saldo anterior en la prueba cambia el resultado calculado; no hay un total final simulado en la interfaz.
+
+Cuatro recorridos Playwright web aprobados: dos nuevos del ejemplo (iPad 820 px, originales y duplicado, descarga, recarga, retorno y almacenamiento de la empresa sin cambios; selección de otro mes sin confundir el período fijo), y dos regresiones de datos permanentes/papel impositivo. Captura iPad inspeccionada, sin desborde horizontal. Nueve controles sobre build de producción aprobados, incluido rechazo de acceso anónimo al ejemplo. Lint, TypeScript, build Next.js y build portable aprobados; avisos import.meta/unpdf preexistentes en portable. No se repitió la navegación offline file:// bloqueada por la política del entorno.
+
+Sin migraciones SQL, por lo que no aplica verificación PostgreSQL. Sin cambios administrativos Supabase ni uso de datos de contribuyentes reales. El ejemplo no comprueba una presentación ARCA ni una importación Xubio; no se ejecutaron esos servicios autenticados. La verificación funcional se hizo con fixtures locales y la barrera privada con la compilación de producción.

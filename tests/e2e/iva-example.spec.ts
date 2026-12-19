@@ -1,0 +1,33 @@
+import {test,expect} from '@playwright/test';
+import {vigiaAcceptanceFixture} from '../../src/lib/accounting/acceptance.fixture';
+const f=vigiaAcceptanceFixture();
+test('iPad: ejemplo de IVA, Excel y originales sin modificar la contabilidad seleccionada',async({page})=>{
+ await page.setViewportSize({width:820,height:1180});
+ await page.addInitScript(s=>{if(!localStorage.getItem('sofia-contable-demo-v1'))localStorage.setItem('sofia-contable-demo-v1',JSON.stringify(s));},f.state);
+ await page.goto(`/fiscal?empresa=${f.company.id}&mes=2026-10`);
+ await expect(page.getByRole('link',{name:'Ver ejemplo ficticio de IVA',exact:true})).toBeVisible();
+ const before=await page.evaluate(()=>localStorage.getItem('sofia-contable-demo-v1'));
+ await page.getByRole('link',{name:'Ver ejemplo ficticio de IVA',exact:true}).click();
+ await expect(page).toHaveURL(/tipo=ejemplo-iva/);
+ await expect(page.getByRole('heading',{name:'Ejemplo de papel de IVA',exact:true})).toBeVisible();
+ await expect(page.getByText('Cliente A · Octubre de 2026 · Datos ficticios',{exact:true})).toBeVisible();
+ await expect(page.getByRole('table',{name:'Determinación de IVA del ejemplo'})).toContainText('28.799,99');
+ await expect(page.getByRole('table',{name:'Crédito fiscal del ejemplo'})).toContainText('137.400,01');
+ await page.getByText('Compras originales del ejemplo',{exact:true}).click();
+ const purchases=page.getByRole('table',{name:'Compras originales ficticias'});
+ await expect(purchases.getByRole('row').filter({hasText:'C004'})).toHaveCount(2);
+ await expect(purchases).toContainText('Excluido: duplicado');
+ const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Descargar Excel del ejemplo',exact:true}).click();expect((await pending).suggestedFilename()).toBe('Cliente-A-2026-10-ejemplo-iva.xlsx');
+ await page.reload();await expect(page.getByRole('heading',{name:'Ejemplo de papel de IVA',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>localStorage.getItem('sofia-contable-demo-v1'))).toBe(before);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.screenshot({path:'/tmp/sofia-ejemplo-iva-ipad.png',fullPage:true});
+ await page.getByRole('link',{name:'Volver al papel de la empresa',exact:true}).click();await expect(page.getByRole('heading',{name:'Papel impositivo',exact:true})).toBeVisible();await expect(page).not.toHaveURL(/tipo=ejemplo-iva/);
+ expect(await page.evaluate(()=>localStorage.getItem('sofia-contable-demo-v1'))).toBe(before);
+});
+test('el caso identifica su período fijo incluso desde otra selección',async({page})=>{
+ await page.addInitScript(s=>localStorage.setItem('sofia-contable-demo-v1',JSON.stringify(s)),f.state);
+ await page.goto(`/fiscal?empresa=${f.company.id}&mes=2026-11&tipo=ejemplo-iva`);
+ await expect(page.getByText('Cliente A · Octubre de 2026 · Datos ficticios',{exact:true})).toBeVisible();
+ await expect(page.getByText('Datos ficticios · Solo lectura.',{exact:false})).toBeVisible();
+});

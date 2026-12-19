@@ -21,8 +21,9 @@ export function FiscalWorkPage(){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[dirty,setDirty]=useState(false);
  async function recover(){if(!company||!period)return;setBusy(true);setError('');try{const all=await currentDocuments(true),docs=all.filter(d=>d.period_id===period.id),config=newestWork(all,companySetupName),nextSetup=config?await readSetup(await readDocument(config),company):structuredClone(defaultSetup),nextBanks=await loadFiscalBanks(docs,company,month,readDocument),fingerprint=await fiscalSourceHash(state,company,month,nextSetup,nextBanks),saved=newestWork(docs,fiscalName(month));const archive=saved?await readFiscal(await readDocument(saved),company,month):null;setSetup(nextSetup);setBanks(nextBanks);setSourceHash(fingerprint);setBaseId(saved?.id??null);setData(archive?{...archive.input,approved:archive.input.approved&&archive.meta.sourceHash===fingerprint}:emptyFiscal());setDirty(false);setNotice(archive?(archive.meta.sourceHash===fingerprint?'Papel impositivo recuperado.':'Las fuentes cambiaron desde el último papel: revisá nuevamente los importes antes de aprobar.'):'Fuentes del mes recuperadas. Completá saldos y revisión.');}catch(e){setBaseId(undefined);setError(e instanceof Error?e.message:'No se pudo recuperar el papel.');}finally{setBusy(false);}}
  const recoverOnMount=useEffectEvent(recover);useEffect(()=>{const timer=setTimeout(()=>void recoverOnMount(),0);return()=>clearTimeout(timer);},[]);
- if(!company)return <><p className="notice"><Link className="text-button" href={href('portal')}>Comparar con Portal IVA y preparar archivos de incorporación</Link>. El papel impositivo y los archivos del portal se revisan por separado.</p><Heading title="Papel impositivo"/><CompanyRequired/></>;
- if(!period)return <><Heading title="Papel impositivo"/><PeriodRequired/></>;
+ const exampleLink=<p className="mb-3"><Link className="button button-secondary" href={href('fiscal',{}, {tipo:'ejemplo-iva'})}>Ver ejemplo ficticio de IVA</Link></p>;
+ if(!company)return <><p className="notice"><Link className="text-button" href={href('portal')}>Comparar con Portal IVA y preparar archivos de incorporación</Link>. El papel impositivo y los archivos del portal se revisan por separado.</p><Heading title="Papel impositivo"/><CompanyRequired/>{exampleLink}</>;
+ if(!period)return <><Heading title="Papel impositivo"/><PeriodRequired/>{exampleLink}</>;
  const editable=canEdit&&company.status==='active'&&period.status==='open'&&!busy&&baseId!==undefined;
  let result:ReturnType<typeof computeFiscal>|null=null,calculationError='';try{result=computeFiscal(state,company,month,setup,data,banks);}catch{calculationError='Completá los importes con hasta dos decimales y las alícuotas con hasta cuatro.';}
  const fmt=(value:bigint|string)=>money(value,'ARS',locale);
@@ -32,6 +33,7 @@ export function FiscalWorkPage(){
  const numeric=(tax:TaxName,key:keyof TaxInput,label:string)=><Field label={`${tax} · ${label}`}><Input inputMode="decimal" value={String(data.taxes[tax][key])} disabled={!editable} onChange={e=>updateTax(tax,{[key]:e.target.value.replace(',','.')})}/></Field>;
  const issues=result?.issues??[];
  return <>
+ {exampleLink}
  <p className="mb-3"><Link className="text-button" href={href('portal')}>Archivos para Portal IVA</Link> · La presentación de la DDJJ se revisa en el portal.</p>
  <Heading title="Papel impositivo" description={`${companyName(company)} · ${monthLabel(month,locale)} · ARS`} actions={<Link className="button button-secondary" href={href('preparacion')}>Volver a las cargas</Link>}/>
  {error&&<p className="notice notice-error" role="alert">{error}</p>}{notice&&<p className="notice" role="status">{notice}</p>}{dirty&&<p className="notice notice-warning">Cambios sin guardar en el papel impositivo.</p>}

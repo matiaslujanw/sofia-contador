@@ -31,6 +31,7 @@ import {CompanySetupPage} from "./company-setup";
 import {PortalIvaPage} from "./portal-iva";
 import {DirectExportPage} from "./direct-export";
 import {FiscalWorkPage} from "./fiscal-work";
+import {IvaExamplePage} from "./iva-example";
 import { BookPage } from "./workspace-book";
 import { XubioAuditPage } from "./workspace-xubio-audit";
 import {CorePage,PendingCoreModule} from "./workspace-core";
@@ -246,7 +247,7 @@ export function Workspace({ initial, section, mode, email, month, today, company
       case "cartera":return <CompanySetupPage directoryOnly key={`${company?.id}-${month}`}/>;
       case "datos":return <CompanySetupPage key={company?.id}/>;
       case "portal":return <PortalIvaPage key={`${company?.id}-${month}`}/>;
-      case "fiscal":return <FiscalWorkPage key={`${company?.id}-${month}`}/>;
+      case "fiscal":return purpose==='ejemplo-iva'?<IvaExamplePage/>:<FiscalWorkPage key={`${company?.id}-${month}`}/>;
       case 'nucleo':case 'diario':case 'mayor':case 'balance':return <CorePage view={activeSection} key={`${company?.id}-${month}-${section}`}/>;
       case 'compras':case 'ventas':return <VouchersPage initialDirection={section==='ventas'?'sale':'purchase'} key={`${company?.id}-${month}-${section}`}/>;
       case 'bancos':case 'impuestos':case 'estados':return <PendingCoreModule name={section==='bancos'?'Bancos':section==='impuestos'?'Impuestos':'Estados contables'}/>;

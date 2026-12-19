@@ -5,6 +5,7 @@ test('iPad: ejemplo de IVA, Excel y originales sin modificar la contabilidad sel
  await page.setViewportSize({width:820,height:1180});
  await page.addInitScript(s=>{if(!localStorage.getItem('sofia-contable-demo-v1'))localStorage.setItem('sofia-contable-demo-v1',JSON.stringify(s));},f.state);
  await page.goto(`/fiscal?empresa=${f.company.id}&mes=2026-10`);
+ await expect(page.getByText('Fuentes del mes recuperadas.',{exact:false})).toBeVisible();
  await expect(page.getByRole('link',{name:'Ver ejemplo ficticio de IVA',exact:true})).toBeVisible();
  const before=await page.evaluate(()=>localStorage.getItem('sofia-contable-demo-v1'));
  await page.getByRole('link',{name:'Ver ejemplo ficticio de IVA',exact:true}).click();

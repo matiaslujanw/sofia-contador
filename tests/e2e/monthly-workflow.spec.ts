@@ -4,31 +4,22 @@ import {shiftMonth,todayIn} from '../../src/lib/workspace/format';
 const company='10000000-0000-4000-8000-000000000010',other='10000000-0000-4000-8000-000000000011';
 const month=todayIn().slice(0,7);
 
-test('el recorrido mensual mantiene cinco accesos y conserva las herramientas bajo demanda',async({page})=>{
+test('el recorrido mensual reúne impuestos y conserva datos permanentes y salida directa',async({page})=>{
  await page.goto(`/inicio?empresa=${company}&mes=${month}`);
  const main=page.getByRole('main'),nav=page.getByRole('list',{name:'Trabajo mensual'});
- await expect(nav.getByRole('link')).toHaveCount(5);
- await expect(nav).not.toContainText('Pendiente');
+ await expect(nav.getByRole('link')).toHaveText(['Mes de trabajo','Cargar el mes','Impuestos','Registración y conciliación','Exportar a Xubio','Checklist y cierre']);
  await expect(main.getByRole('heading',{level:2})).toHaveText(['Cargar el mes','Papel impositivo','Registrar y exportar asientos','Devengar y pagar impuestos','Conciliar y cerrar el mes','Otros apartados']);
- await expect(page.getByRole('link',{name:'Plan de cuentas',exact:true})).not.toBeVisible();
- await page.getByText('Herramientas de la empresa',{exact:true}).click();
- await expect(page.getByRole('link',{name:'Plan de cuentas',exact:true})).toBeVisible();
- await page.getByRole('link',{name:'Plan de cuentas',exact:true}).click();
+ const permanent=page.getByRole('list',{name:'Datos de la empresa'});
+ await permanent.getByRole('link',{name:'1. Plan de cuentas de Xubio',exact:true}).click();
  await expect(page).toHaveURL(new RegExp(`cuentas.*empresa=${company}`));
  await expect(page.getByRole('combobox',{name:'Período',exact:true})).toHaveCount(0);
  await nav.getByRole('link',{name:'Mes de trabajo',exact:true}).click();
- await main.getByRole('link',{name:'Auditoría de Xubio',exact:true}).click();
- await expect(page.getByRole('navigation',{name:'Pasos de la auditoría'}).getByRole('link')).toHaveCount(4);
- await expect(page.getByLabel('Libro Diario / asientos detallados',{exact:true})).toBeVisible();
- await expect(page.getByRole('region',{name:'Diagnóstico mensual'})).toBeVisible();
- await expect(page.getByRole('button',{name:'Generar XLS de faltantes revisados'})).toBeDisabled();
- await page.getByRole('link',{name:'4. Exportar ajustes',exact:true}).click();
- await expect(page).toHaveURL(/#xubio-exportar$/);
- await expect(page.getByRole('heading',{name:'4. Archivo para importar a Xubio'})).toBeInViewport();
- await page.getByRole('link',{name:'Volver a la empresa',exact:true}).click();
- await main.getByRole('link',{name:'Revisar asientos y exportar a Xubio',exact:true}).click();
- await expect(page).toHaveURL(/tipo=journal/);
- await expect(page.getByRole('heading',{name:'Asientos del período'})).toBeVisible();
+ await main.getByRole('link',{name:'Abrir módulo impositivo',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Impuestos',exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Abrir papel impositivo completo',exact:true})).toBeVisible();
+ await nav.getByRole('link',{name:'Exportar a Xubio',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Exportar a Xubio',exact:true})).toBeVisible();
+ await expect(main).toContainText('No requiere importar Diario, Mayor ni Sumas y Saldos de Xubio.');
 });
 
 test('los estados de carga son por empresa y mes y nunca anuncian auditoría aprobada',async({page})=>{

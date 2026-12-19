@@ -91,7 +91,7 @@ export function CompanyHome() {
         <span className="workflow-number" aria-hidden="true">2</span>
         <SectionHeading title="Papel impositivo" subtitle="IVA, IIBB y TEM según la configuración de la empresa."/>
         <p className="muted text-sm">{fiscalSaved?'Hay un papel guardado: abrilo para recuperar fuentes y verificar su revisión.':'Revisá los cargos bancarios, saldos a favor y ajustes para preparar las DDJJ.'}</p>
-        <Link className="button button-primary" href={href('fiscal')}>Abrir papel impositivo</Link>
+        <Link className="button button-primary" href={href('impuestos')}>Abrir módulo impositivo</Link>
       </section>
       {features.book&&<section className="panel monthly-workflow-step">
         <span className="workflow-number" aria-hidden="true">3</span>

@@ -32,6 +32,7 @@ import {PortalIvaPage} from "./portal-iva";
 import {DirectExportPage} from "./direct-export";
 import {FiscalWorkPage} from "./fiscal-work";
 import {IvaExamplePage} from "./iva-example";
+import {CompanyTaxesPage} from "./company-taxes";
 import { BookPage } from "./workspace-book";
 import { XubioAuditPage } from "./workspace-xubio-audit";
 import {CorePage,PendingCoreModule} from "./workspace-core";
@@ -45,7 +46,7 @@ import { TourEntry, WorkspaceTour } from "./workspace-tour";
 const monthlyNav = [
   {id: 'inicio', label: 'Mes de trabajo', icon: House},
   {id: 'preparacion', label: 'Cargar el mes', icon: FileText},
-  {id: 'fiscal', label: 'Papel impositivo', icon: ReceiptText},
+  {id: 'impuestos', label: 'Impuestos', icon: ReceiptText},
   {id: 'contabilidad', label: 'Registración y conciliación', icon: LayoutList},
   {id:'exportar',label:'Exportar a Xubio',icon:FileText},
   {id: 'cierre', label: 'Checklist y cierre', icon: ClipboardCheck},
@@ -209,7 +210,7 @@ export function Workspace({ initial, section, mode, email, month, today, company
         </ul></div>}
         <ul className="nav-list" aria-label={company ? 'Trabajo mensual' : 'Estudio'}>
           {(company ? monthlyNav.filter(item=>sectionAvailable(state,item.id)) : [{id:'inicio' as const,label:'Empresas',icon:Building2}]).map(({id,label,icon:Icon}) =>
-            <li key={id}><Link className="nav-link" aria-current={activeSection===id?'page':undefined} href={href(id,{},id==='contabilidad'?{tipo:'cash'}:undefined)} onClick={close}>
+            <li key={id}><Link className="nav-link" aria-current={activeSection===id||(id==='impuestos'&&activeSection==='fiscal')?'page':undefined} href={href(id,{},id==='contabilidad'?{tipo:'cash'}:undefined)} onClick={close}>
               <Icon size={19} aria-hidden="true"/><span>{label}</span>
             </Link></li>)}
         </ul>
@@ -247,10 +248,11 @@ export function Workspace({ initial, section, mode, email, month, today, company
       case "cartera":return <CompanySetupPage directoryOnly key={`${company?.id}-${month}`}/>;
       case "datos":return <CompanySetupPage key={company?.id}/>;
       case "portal":return <PortalIvaPage key={`${company?.id}-${month}`}/>;
-      case "fiscal":return purpose==='ejemplo-iva'?<IvaExamplePage/>:<FiscalWorkPage key={`${company?.id}-${month}`}/>;
+      case "fiscal":return purpose==='ejemplo-iva'?<IvaExamplePage/>:<FiscalWorkPage focusTax={purpose==='iva'?'IVA':purpose==='iibb'?'IIBB':purpose==='tem'?'TEM':undefined} key={`${company?.id}-${month}-${purpose}`}/>;
       case 'nucleo':case 'diario':case 'mayor':case 'balance':return <CorePage view={activeSection} key={`${company?.id}-${month}-${section}`}/>;
       case 'compras':case 'ventas':return <VouchersPage initialDirection={section==='ventas'?'sale':'purchase'} key={`${company?.id}-${month}-${section}`}/>;
-      case 'bancos':case 'impuestos':case 'estados':return <PendingCoreModule name={section==='bancos'?'Bancos':section==='impuestos'?'Impuestos':'Estados contables'}/>;
+      case 'impuestos':return <CompanyTaxesPage key={`${company?.id}-${month}`}/>;
+      case 'bancos':case 'estados':return <PendingCoreModule name={section==='bancos'?'Bancos':'Estados contables'}/>;
       case "inicio": return company ? <CompanyHome /> : <StudyDashboard />;
       case "empresas": return <CompaniesPage key={purpose ?? "empresas"} openNew={purpose === "nueva"} />;
       case "cierre": return <ClosingPage key={period?.id ?? `${company?.id}-${month}`} guide={sampleSelected && tourStep === 2} closeGuide={tourStep === 2 ? closeGuideExample : undefined} />;

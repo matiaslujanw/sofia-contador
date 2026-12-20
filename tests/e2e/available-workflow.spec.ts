@@ -4,7 +4,7 @@ const f=vigiaAcceptanceFixture(),company=f.company.id,month=f.month;
 function seed(){const s=structuredClone(f.state);s.accountingReady=false;s.operatingVersion=0;s.core!.ready=false;s.companyDeletionReady=false;s.vouchers[0].review_status='approved';s.vouchers[0].account_id=f.ids.expense;s.vouchers[0].deductible_vat=s.vouchers[0].vat;return s;}
 test.beforeEach(async({page})=>{await page.addInitScript(s=>{if(!localStorage.getItem('sofia-contable-demo-v1'))localStorage.setItem('sofia-contable-demo-v1',JSON.stringify(s));},seed());});
 test('sin migraciones opcionales permite importar, revisar, guardar el papel y cargar Xubio sin pantallas bloqueadas',async({page})=>{
- await page.setViewportSize({width:820,height:1180});await page.goto(`/inicio?empresa=${company}&mes=${month}`);await expect(page.getByRole('heading',{name:'Preparar declaraciones juradas',exact:true})).toBeVisible();
+ await page.setViewportSize({width:820,height:1180});await page.goto(`/inicio?empresa=${company}&mes=${month}`);await expect(page.getByRole('heading',{name:'Revisión y cierre',exact:true})).toBeVisible();
  await expect(page.locator('a[href="/activar-libro-operativo.sql"]')).toHaveCount(0);await expect(page.getByRole('main')).not.toContainText('Supabase');await expect(page.getByRole('main')).not.toContainText('Activar');
  for(const section of ['contabilidad','nucleo','diario','mayor','balance'])await expect(page.locator(`a[href*="/${section}?"]`)).toHaveCount(0);
  await page.goto(`/comprobantes?empresa=${company}&mes=${month}`);await expect(page.getByRole('button',{name:'Preparar asiento'})).toHaveCount(0);await expect(page.getByRole('button',{name:'Revisar',exact:true})).toHaveCount(3);

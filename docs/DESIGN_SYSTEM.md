@@ -44,3 +44,9 @@ Las rutas privadas incluyen un enlace directo al contenido para teclado. Los con
 ## Ajuste rosa pastel y lila
 
 Se combinan rosa `#F5B8D0` y lila `#D8C7F3` en acciones y navegación. Las tarjetas del inicio usan fondos pastel alternados (`#F7DCE8`/`#E8DDF8`) y texto oscuro para mantener legibilidad; iconos y controles secundarios incorporan lila. Se retira el cuadro explicativo «Tu trabajo contable, mes a mes» del inicio: permanecen identidad, empresas y alta. Los estados de error, atención y confirmación mantienen sus colores semánticos y sus etiquetas.
+
+## Rediseño del recorrido de trabajo
+
+El selector de empresas usa tarjetas oscuras con iniciales en rosa/lila, búsqueda y acción Abrir empresa. Dentro de cada empresa, una recomendación contextual antecede a una grilla breve de tareas, con datos permanentes en un panel propio. El recorrido mensual visible mantiene las etapas y la selección a mano en iPad. Los números son orden de navegación, no porcentajes de avance ni constancias de cumplimiento.
+
+El menú mensual reduce sus accesos a Mes de trabajo, Documentación, Impuestos, Contabilidad cuando está disponible y Revisión y cierre. La exportación queda en la revisión final y en la portada cuando corresponde. Las herramientas de uso ocasional conservan accesos bajo demanda. Las tarjetas se apilan en teléfono y el recorrido pasa a dos columnas; tablas y formularios mantienen sus adaptaciones existentes.

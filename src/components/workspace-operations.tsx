@@ -156,6 +156,7 @@ export function ClosingPage({ guide = false, closeGuide }: { guide?: boolean; cl
     <Heading title="Cierre mensual" description={`${company ? companyName(company) + " · " : ""}${monthLabel(month, locale)}`}
       actions={period && canEdit && company?.status === "active" && <>{editable && <button type="button" className="button button-secondary" onClick={() => setTask("new")}><Plus size={17} /> Nueva tarea</button>}
         <button type="button" className="button button-primary" onClick={() => setPeriodDialog(true)}>{period.status === "open" ? <Lock size={16} /> : <Unlock size={16} />}{period.status === "open" ? "Cerrar período" : "Reabrir período"}</button></>} />
+    {company&&period&&<section className="panel close-delivery"><SectionHeading title="Revisión final del período" subtitle="Revisá el checklist y los respaldos antes de exportar o cerrar."/><div className="heading-actions">{availableFeatures(state).book&&<Link className="button button-primary" href={href('exportar')}>Exportar asientos confirmados a Xubio</Link>}<Link className="button button-secondary" href={href('impuestos')}>Revisar impuestos y documentación para DDJJ</Link><Link className="text-button" href={href('documentacion')}>Ver archivos guardados</Link></div></section>}
     {!company && <section className="panel">
       <SectionHeading title="Cierres por empresa" icon={ClipboardCheck} />
       {state.companies.some((entry) => entry.status === "active") ? <ul className="data-list close-rows">

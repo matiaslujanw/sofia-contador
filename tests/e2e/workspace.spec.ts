@@ -5,7 +5,7 @@ const demoCompany = "10000000-0000-4000-8000-000000000010";
 
 test("crea una empresa, guarda un checklist y registra cierre y reapertura", async ({ page }) => {
   await page.goto("/inicio");
-  await expect(page.getByRole("heading", { name: "Empresas", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tus empresas", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Nueva empresa" }).click();
   const newCompany = page.getByRole("dialog", { name: "Nueva empresa" });
   await newCompany.getByLabel("Razón social").fill("Sur Ejemplo S.A.S.");
@@ -58,7 +58,7 @@ test("enlaza un respaldo y conserva la descarga después de recargar", async ({ 
   await page.getByRole("button", { name: "Descargar respaldo-sintetico.csv" }).click();
   expect((await downloaded).suggestedFilename()).toBe("respaldo-sintetico.csv");
 
-  await page.getByRole("link", { name: "Checklist y cierre", exact: true }).click();
+  await page.getByRole("link", { name: "Revisión y cierre", exact: true }).click();
   await page.getByRole("button", { name: "Editar tarea Recepción de extractos bancarios" }).click();
   const task = page.getByRole("dialog", { name: "Recepción de extractos bancarios" });
   await task.getByLabel("Documento vinculado").selectOption({ label: "respaldo-sintetico.csv" });
@@ -70,11 +70,11 @@ test("mantiene la navegación operable en tablet y móvil", async ({ page }) => 
   for (const viewport of [{ width: 820, height: 1180 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
     await page.goto("/inicio");
-    await expect(page.getByRole("heading", { name: "Empresas", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tus empresas", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Abrir menú" })).toBeVisible();
     await page.getByRole("button", { name: "Abrir menú" }).click();
     await page.getByRole("dialog").getByRole("link", { name: "Empresas", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Empresas", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tus empresas", exact: true })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
   }
 });

@@ -454,3 +454,61 @@ td.cell-nowrap, .cell-numeric { white-space: nowrap; }
 @media(max-width:900px) { .accounting-workflow { grid-template-columns: 1fr; } .accounting-workflow > :first-child { grid-row: auto; } }
 .tax-liquidation > summary { cursor: pointer; min-height: 44px; line-height: 1.6; }
 .tax-liquidation[open] > summary { margin-bottom: 18px; }
+
+/* Rebuilt working space: company first, permanent data, one monthly circuit. */
+.eyebrow { display: block; color: var(--lilac); font-size: .72rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 12px; }
+.study-welcome { padding: 16px 0 22px; border-bottom: 1px solid var(--line); }
+.study-welcome .page-heading h1 { max-width: 760px; font-size: clamp(1.6rem, 3.2vw, 2.5rem); }
+.study-company-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.study-company-heading h2 { font-size: 1.1rem; font-weight: 700; }
+.study-company-heading .search { max-width: 340px; }
+.company-door { display: grid; grid-template-columns: 54px minmax(0,1fr); gap: 18px; padding: 26px; min-height: 204px; border: 1px solid #544155; border-radius: 18px; background: linear-gradient(135deg, #27202e, #1b1e2b); transition: border-color .15s; }
+.company-door:nth-child(even) { border-color: #4b4262; background: linear-gradient(135deg,#252136,#1b1e2b); }
+.company-door:hover { border-color: var(--brand); }
+.company-monogram { width: 54px; height: 54px; display: grid; place-items: center; background: #f3c7db; color: #473245; border-radius: 16px; font-size: 1.2rem; font-weight: 750; }
+.company-monogram.tone-1 { background: #d8c7f3; color: #3c3155; }
+.company-door-name { display: grid; gap: 7px; align-content: start; overflow-wrap: anywhere; }
+.company-door-name strong { font-size: 1.17rem; font-weight: 750; }
+.company-door-name small { color: var(--muted); font-size: .8rem; }
+.company-door-action { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid #ffffff0c; display: flex; align-items: center; justify-content: space-between; color: var(--accent); font-size: .86rem; font-weight: 650; }
+.month-roadmap { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.month-roadmap:has(> :last-child:nth-child(3)) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.roadmap-step { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 58px; padding: 10px 13px; color: var(--muted); border-right: 1px solid var(--line); font-size: .8rem; }
+.roadmap-step:last-child { border-right: 0; }
+.roadmap-step > span { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 50%; font-size: .74rem; }
+.roadmap-step[aria-current=step] { color: var(--accent); background: #f5b8d00b; }
+.roadmap-step[aria-current=step] > span { border-color: var(--brand); background: var(--brand); color: #372735; }
+.roadmap-step:hover { color: var(--text); background: #ffffff05; }
+.next-work { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 26px; background: linear-gradient(110deg,#322633,#28233a); border: 1px solid #654b67; border-radius: 16px; }
+.next-work .eyebrow { margin-bottom: 7px; }
+.next-work h2 { font-size: 1.3rem; font-weight: 720; letter-spacing: -.02em; }
+.next-work p { color: #d3c8d9; font-size: .87rem; margin-top: 8px; max-width: 620px; }
+.next-work .button { flex: none; min-height: 46px; }
+.work-launch-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+.work-launch-card { border-radius: 16px; display: flex; flex-direction: column; gap: 15px; padding: 23px; }
+.work-card-title { display: flex; gap: 13px; align-items: start; }
+.work-card-title > span { color: var(--lilac); font-size: .77rem; border: 1px solid #685370; background: #322839; border-radius: 10px; padding: 7px 9px; font-weight: 750; }
+.work-card-title .panel-heading { margin: 0; }
+.work-card-title h2 { font-size: 1.12rem; }
+.work-card-actions { display: grid; gap: 14px; margin-top: auto; justify-items: start; padding-top: 5px; }
+.work-launch-card > .button { align-self: start; margin-top: auto; }
+.work-launch-card .workflow-status { margin: 0; }
+.work-launch-card .workflow-status a { position: relative; padding-right: 23px; }
+.work-launch-card .workflow-status svg { position: absolute; right: 0; top: 15px; color: var(--lilac); }
+.work-shortcuts { display: grid; }
+.work-shortcuts a { display: flex; gap: 14px; justify-content: space-between; padding: 12px 0; font-size: .86rem; border-bottom: 1px solid var(--line); }
+.work-shortcuts svg { color: var(--lilac); flex: none; }
+.company-base { border-radius: 16px; }
+.company-base-links { display: flex; flex-wrap: wrap; gap: 12px; }
+.company-base-links a { display: inline-flex; gap: 9px; align-items: center; padding: 11px 13px; border: 1px solid var(--line); border-radius: 9px; font-size: .84rem; color: var(--accent); }
+.company-dates { display: flex; gap: 35px; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 22px; padding-top: 16px; }
+.company-dates dt { color: var(--muted); font-size: .75rem; }
+.company-dates dd { font-size: .86rem; margin-top: 5px; }
+.documentation-steps { padding: 5px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); gap: 6px; }
+.documentation-steps > a { flex: 1; text-align: center; justify-content: center; padding: 12px; border: 0; border-radius: 8px; }
+.documentation-steps > a[aria-current=step] { background: #453248; color: var(--accent); }
+.documentation-footer { border-top: 1px solid var(--line); padding-top: 18px; display: flex; align-items: center; gap: 18px; justify-content: space-between; flex-wrap: wrap; }
+.documentation-footer > p { font-size: .8rem; }
+@media(max-width:1100px) { .roadmap-step { gap: 7px; padding: 9px; font-size: .73rem; } .next-work { align-items: start; flex-direction: column; gap: 18px; } }
+@media(max-width:660px) { .month-roadmap, .month-roadmap:has(> :last-child:nth-child(3)) { grid-template-columns: repeat(2,minmax(0,1fr)); } .roadmap-step { min-height: 52px; border-bottom: 1px solid var(--line); font-size: .75rem; } .roadmap-step:nth-child(even) { border-right: 0; } .work-launch-grid { grid-template-columns: minmax(0,1fr); } .work-launch-card, .next-work { padding: 18px; } .study-company-heading .search { max-width: none; } .company-door { padding: 20px; } }
+.work-launch-grid:has(> section:last-child:nth-child(3)) > section:last-child { grid-column: 1 / -1; }

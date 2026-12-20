@@ -32,6 +32,7 @@ import {PortalIvaPage} from "./portal-iva";
 import {DirectExportPage} from "./direct-export";
 import {FiscalWorkPage} from "./fiscal-work";
 import {IvaExamplePage} from "./iva-example";
+import {MonthWorkflow} from "./month-workflow";
 import {IvaCrosscheckPage} from "./iva-crosscheck";
 import {CompanyTaxesPage} from "./company-taxes";
 import { BookPage } from "./workspace-book";
@@ -46,15 +47,13 @@ import { TourEntry, WorkspaceTour } from "./workspace-tour";
 // Keep occasional tools reachable without competing with the monthly workflow.
 const monthlyNav = [
   {id: 'inicio', label: 'Mes de trabajo', icon: House},
-  {id: 'preparacion', label: 'Cargar el mes', icon: FileText},
+  {id: 'preparacion', label: 'Documentación', icon: FileText},
   {id: 'impuestos', label: 'Impuestos', icon: ReceiptText},
-  {id: 'contabilidad', label: 'Registración y conciliación', icon: LayoutList},
-  {id:'exportar',label:'Exportar a Xubio',icon:FileText},
-  {id: 'cierre', label: 'Checklist y cierre', icon: ClipboardCheck},
+  {id: 'contabilidad', label: 'Contabilidad', icon: LayoutList},
+  {id: 'cierre', label: 'Revisión y cierre', icon: ClipboardCheck},
 ] as const;
 const companyNav = [
   {id:'xubio',label:'Comparación histórica (opcional)',icon:ShieldCheck},
-  {id: 'comprobantes', label: 'Compras y ventas cargadas', icon: ReceiptText},
   {id: 'control', label: 'Controles complementarios', icon: ClipboardCheck},
   {id: 'calendario', label: 'Vencimientos fiscales', icon: CalendarDays},
   {id: 'documentacion', label: 'Archivos guardados', icon: FileText},
@@ -211,7 +210,7 @@ export function Workspace({ initial, section, mode, email, month, today, company
         </ul></div>}
         <ul className="nav-list" aria-label={company ? 'Trabajo mensual' : 'Estudio'}>
           {(company ? monthlyNav.filter(item=>sectionAvailable(state,item.id)) : [{id:'inicio' as const,label:'Empresas',icon:Building2}]).map(({id,label,icon:Icon}) =>
-            <li key={id}><Link className="nav-link" aria-current={activeSection===id||(id==='impuestos'&&activeSection==='fiscal')?'page':undefined} href={href(id,{},id==='contabilidad'?{tipo:'cash'}:undefined)} onClick={close}>
+            <li key={id}><Link className="nav-link" aria-current={activeSection===id||(id==='impuestos'&&['fiscal','portal'].includes(activeSection))||(id==='preparacion'&&activeSection==='comprobantes')||(id==='cierre'&&activeSection==='exportar')?'page':undefined} href={href(id,{},id==='contabilidad'?{tipo:'cash'}:undefined)} onClick={close}>
               <Icon size={19} aria-hidden="true"/><span>{label}</span>
             </Link></li>)}
         </ul>
@@ -325,6 +324,7 @@ export function Workspace({ initial, section, mode, email, month, today, company
             close={navigate}
           />}
           {message && <div role="status" className={clsx("notice notice-success", "workspace-feedback")}>{message}<button type="button" className="icon-button" aria-label="Descartar mensaje" onClick={() => setMessage("")}><X size={16} /></button></div>}
+          <MonthWorkflow section={activeSection}/>
           {view}
         </main>
       </div>

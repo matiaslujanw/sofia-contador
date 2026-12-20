@@ -7,8 +7,8 @@ const month=todayIn().slice(0,7);
 test('el recorrido mensual reúne impuestos y conserva datos permanentes y salida directa',async({page})=>{
  await page.goto(`/inicio?empresa=${company}&mes=${month}`);
  const main=page.getByRole('main'),nav=page.getByRole('list',{name:'Trabajo mensual'});
- await expect(nav.getByRole('link')).toHaveText(['Mes de trabajo','Cargar el mes','Impuestos','Registración y conciliación','Exportar a Xubio','Checklist y cierre']);
- await expect(main.getByRole('heading',{level:2})).toHaveText(['Cargar el mes','Papel impositivo','Registrar y exportar asientos','Devengar y pagar impuestos','Conciliar y cerrar el mes','Otros apartados']);
+ await expect(nav.getByRole('link')).toHaveText(['Mes de trabajo','Documentación','Impuestos','Contabilidad','Revisión y cierre']);
+ await expect(page.getByRole('region',{name:'Trabajo del mes'}).getByRole('heading',{level:2})).toHaveText(['Documentación','Impuestos','Contabilidad','Revisión y exportación']);
  const permanent=page.getByRole('list',{name:'Datos de la empresa'});
  await permanent.getByRole('link',{name:'1. Plan de cuentas de Xubio',exact:true}).click();
  await expect(page).toHaveURL(new RegExp(`cuentas.*empresa=${company}`));
@@ -17,7 +17,7 @@ test('el recorrido mensual reúne impuestos y conserva datos permanentes y salid
  await main.getByRole('link',{name:'Abrir módulo impositivo',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Impuestos',exact:true})).toBeVisible();
  await expect(page.getByRole('link',{name:'Abrir papel impositivo completo',exact:true})).toBeVisible();
- await nav.getByRole('link',{name:'Exportar a Xubio',exact:true}).click();
+ await nav.getByRole('link',{name:'Revisión y cierre',exact:true}).click();await main.getByRole('link',{name:'Exportar asientos confirmados a Xubio',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Exportar a Xubio',exact:true})).toBeVisible();
  await expect(main).toContainText('No requiere importar Diario, Mayor ni Sumas y Saldos de Xubio.');
 });

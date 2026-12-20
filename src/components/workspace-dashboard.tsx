@@ -1,18 +1,20 @@
 "use client";
+import {useState} from "react";
+import {nextWork} from "@/lib/workspace/workflow";
 
 import {
-  Building2, CalendarClock, ChartNoAxesCombined, ChevronRight,
-  ClipboardCheck, Files, Landmark, ListTree, NotebookPen, Package,
+  Building2, ChartNoAxesCombined, ChevronRight,
+  ClipboardCheck, Files, ListTree,
   Plus, ReceiptText, ShieldAlert, Wallet, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import {availableFeatures,sectionAvailable} from "@/lib/workspace/availability";
+import {availableFeatures} from "@/lib/workspace/availability";
 import {brand} from "@/lib/brand";
 import { companyName, cuitLabel, initials, money, monthLabel } from "@/lib/workspace/format";
 import { companyInsights } from "@/lib/workspace/insights";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useWorkspace } from "./workspace-context";
-import { Badge, Empty, Heading, SectionHeading } from "./workspace-ui";
+import { Badge, Empty, Heading, SectionHeading, Search } from "./workspace-ui";
 
 export function Kpi({ title, value, note, icon: Icon, tone = "accent" }: {
   title: string; value: string | number | null; note: string; icon: LucideIcon; tone?: "accent" | "positive" | "warning" | "neutral";
@@ -24,106 +26,33 @@ export function Kpi({ title, value, note, icon: Icon, tone = "accent" }: {
 }
 
 export function StudyDashboard() {
-  const { state, canEdit, href } = useWorkspace();
-  const companies = state.companies.filter(company => company.status === "active");
-  return <>
-    <Heading title={brand.title} description="Gestión contable de empresas. Organizá las cargas de cada mes, revisá qué falta y prepará los archivos para Xubio."
-      actions={canEdit && <Link className="button button-primary" href={href("empresas", {}, { tipo: "nueva" })}><Plus size={17} aria-hidden="true" /> Nueva empresa</Link>} />
-    <SectionHeading title="Empresas" subtitle="Elegí una empresa para continuar con sus cargas y su auditoría mensual."/>
-    {companies.length ? <div className="company-picker" aria-label="Empresas del estudio">
-      {companies.map(company => <Link key={company.id} className="panel company-picker-card" href={href("inicio", { companyId: company.id })}>
-        <span className="avatar company-hero-avatar" aria-hidden="true">{initials(companyName(company))}</span>
-        <span className="company-picker-name"><strong>{companyName(company)}</strong>
-          <span>{company.legal_name}</span><small>CUIT {cuitLabel(company.cuit)}</small></span>
-        <span className="company-picker-open">Abrir empresa <ChevronRight size={17} aria-hidden="true" /></span>
-      </Link>)}
-    </div> : <section className="panel"><Empty icon={Building2} title="Todavía no hay empresas activas" text={canEdit ? "Agregá tu primera empresa para comenzar." : "Las empresas aparecerán cuando el estudio las agregue."} /></section>}
-  </>;
+ const {state,canEdit,href}=useWorkspace(),[search,setSearch]=useState('');
+ const normalize=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.\s-]/g,'').toLowerCase();
+ const companies=state.companies.filter(c=>c.status==='active'),visible=companies.filter(c=>normalize(`${companyName(c)} ${c.legal_name} ${c.cuit}`).includes(normalize(search)));
+ return <>
+ <div className="study-welcome"><span className="eyebrow">Estudio contable</span><Heading title={brand.title} description="Elegí una empresa para trabajar. Cada una conserva sus datos y sus períodos." actions={canEdit&&<Link className="button button-primary" href={href('empresas',{}, {tipo:'nueva'})}><Plus size={17}/>Nueva empresa</Link>}/></div>
+ <div className="study-company-heading"><h2>Tus empresas</h2><Search label="Buscar empresa por nombre o CUIT" value={search} onChange={setSearch}/></div>
+ {visible.length?<div className="company-picker studio-companies" aria-label="Empresas del estudio">{visible.map((company,i)=><Link className="company-door" key={company.id} href={href('inicio',{companyId:company.id})}><span className={`company-monogram tone-${i%2}`} aria-hidden="true">{initials(companyName(company))}</span><span className="company-door-name"><strong>{companyName(company)}</strong><small>{company.legal_name}</small><small>CUIT {cuitLabel(company.cuit)}</small></span><span className="company-door-action">Abrir empresa <ChevronRight size={18}/></span></Link>)}</div>:<section className="panel"><Empty icon={Building2} title={companies.length?'No encontramos esa empresa':'Todavía no hay empresas activas'} text={companies.length?'Probá con otro nombre o CUIT.':canEdit?'Creá una empresa para comenzar.':'Las empresas aparecerán cuando el estudio las agregue.'}/></section>}
+ </>;
 }
 
-const occasionalTools = [
-  {title:'Plan de cuentas',section:'cuentas',icon:ListTree},
-  {title:'Vencimientos fiscales · IVA, IIBB y TEM',section:'calendario',icon:CalendarClock},
-  {title:'Clientes y proveedores',section:'cartera',icon:Building2},
-  {title:'Caja y bancos',section:'contabilidad',tab:'cash',icon:Landmark},
-  {title:'Impuestos y sueldos',section:'contabilidad',tab:'accrual',icon:ReceiptText},
-  {title:'Conciliación bancaria',section:'contabilidad',tab:'reconciliation',icon:Landmark},
-  {title:'Bienes de uso y amortizaciones',section:'contabilidad',tab:'assets',icon:Package},
-  {title:'Contabilidad propia · Diario, Mayor y balance',section:'nucleo',icon:NotebookPen},
-  {title:'Archivos guardados',section:'documentacion',icon:Files},
-] as const;
-
-export function CompanyHome() {
-  const {company,month,locale,href,state,period}=useWorkspace();
-  if(!company)return null;
-  const accounts=state.accounts.filter(a=>a.company_id===company.id&&a.status==='active');
-  const vouchers=state.vouchers.filter(v=>v.company_id===company.id&&v.period_id===period?.id);
-  const docs=state.documents.filter(d=>d.company_id===company.id&&d.period_id===period?.id);
-  const reception=(direction:'purchase'|'sale')=>{
-    const rows=vouchers.filter(v=>v.direction===direction);
-    const absent=state.tasks.some(t=>t.period_id===period?.id&&t.title===(direction==='sale'?'Recepción de comprobantes emitidos':'Recepción de comprobantes recibidos')&&t.status==='not_applicable');
-    return rows.length ? `${rows.length} comprobantes · ${rows.filter(v=>v.review_status!=='approved').length} por revisar` : absent?'Sin actividad declarado':'Pendiente de carga o declaración sin actividad';
-  };
-  const features=availableFeatures(state);
-  const extracts=docs.filter(d=>d.category==='Extractos bancarios').length;
-  const fiscalSaved=docs.some(d=>d.name===`sofia-${month}-papel-impositivo.csv`);
-  return <>
-    <section className="company-overview">
-      <span className="avatar company-hero-avatar" aria-hidden="true">{initials(companyName(company))}</span>
-      <Heading title={companyName(company)} description={`CUIT ${cuitLabel(company.cuit)} · ${monthLabel(month,locale)}`}
-        actions={<><Link className="button button-secondary" href={href('cartera')}>Clientes y proveedores</Link><Link className="button button-secondary" href={href('datos')}>Configuración de empresa</Link></>}/>
-    </section>
-    {!period&&<section className="notice">Este mes todavía no está iniciado. <Link className="text-button" href={href('cierre')}>Iniciar período</Link></section>}
-    {period?.status==='closed'&&<p className="notice">Período cerrado: podés consultar sus registros. Para modificarlos se requiere la reapertura desde Checklist y cierre.</p>}
-    {!accounts.length&&<p className="notice notice-warning">Primero importá el plan de cuentas de Xubio. Se guarda una sola vez por empresa. <Link className="text-button" href={href('cuentas')}>Cargar plan de cuentas</Link></p>}
-    <div className="monthly-workflow accounting-workflow" aria-label="Trabajo del mes">
-      <section className="panel monthly-workflow-step">
-        <span className="workflow-number" aria-hidden="true">1</span>
-        <SectionHeading title="Cargar el mes" subtitle="Compras y ventas de ARCA, comprobantes manuales y resumen Comafi."/>
-        <ul className="workflow-status">
-          <li><Link href={href('preparacion',{}, {tipo:'compras'})}><strong>Compras</strong><span>{reception('purchase')}</span></Link></li>
-          <li><Link href={href('preparacion',{}, {tipo:'ventas'})}><strong>Ventas</strong><span>{reception('sale')}</span></Link></li>
-          <li><Link href={href('preparacion',{}, {tipo:'banco'})}><strong>Banco</strong><span>{extracts?`${extracts} extractos guardados`:'Pendiente de carga'}</span></Link></li>
-        </ul>
-        <Link className="button button-primary" href={href('preparacion')}>Comenzar preparación del mes</Link>
-      </section>
-      <section className="panel monthly-workflow-step">
-        <span className="workflow-number" aria-hidden="true">2</span>
-        <SectionHeading title="Papel impositivo" subtitle="IVA, IIBB y TEM según la configuración de la empresa."/>
-        <p className="muted text-sm">{fiscalSaved?'Hay un papel guardado: abrilo para recuperar fuentes y verificar su revisión.':'Revisá los cargos bancarios, saldos a favor y ajustes para preparar las DDJJ.'}</p>
-        <Link className="button button-primary" href={href('impuestos')}>Abrir módulo impositivo</Link>
-      </section>
-      {features.book&&<section className="panel monthly-workflow-step">
-        <span className="workflow-number" aria-hidden="true">3</span>
-        <SectionHeading title="Registrar y exportar asientos" subtitle="Vinculá cobros y pagos con clientes, proveedores, caja y bancos."/>
-        <Link className="text-button" href={href('contabilidad',{}, {tipo:'cash'})}>Cobros, pagos y otros movimientos</Link>
-        <Link className="button button-secondary" href={href('exportar')}>Exportar asientos confirmados a Xubio</Link>
-      </section>}
-      {!features.book&&<section className="panel monthly-workflow-step"><span className="workflow-number" aria-hidden="true">3</span><SectionHeading title="Preparar declaraciones juradas" subtitle="Revisá el papel impositivo y los archivos admitidos para Portal IVA."/><Link className="button button-primary" href={href('portal')}>Preparar documentación para ARCA</Link></section>}
-      {features.book&&<section className="panel monthly-workflow-step">
-        <span className="workflow-number" aria-hidden="true">4</span>
-        <SectionHeading title="Devengar y pagar impuestos" subtitle="Generá la obligación y registrá su cancelación cuando efectivamente se pague."/>
-        <Link className="button button-secondary" href={href('contabilidad',{}, {tipo:'accrual'})}>Impuestos y obligaciones de pago</Link>
-      </section>}
-      <section className="panel monthly-workflow-step">
-        <span className="workflow-number" aria-hidden="true">{features.book?'5':'4'}</span>
-        <SectionHeading title={features.book?"Conciliar y cerrar el mes":"Revisar y cerrar el mes"} subtitle="Revisá la documentación, los controles y el checklist final."/>
-        {features.book&&<Link className="text-button" href={href('contabilidad',{}, {tipo:'reconciliation'})}>Conciliación bancaria</Link>}
-        <Link className="button button-secondary" href={href('cierre')}>Abrir cierre</Link>
-      </section>
-    </div>
-    {features.book&&<section className="panel"><SectionHeading title="Otros apartados"/><div className="heading-actions">
-      {features.book&&<Link className="button button-secondary" href={href('contabilidad',{}, {tipo:'assets'})}>Bienes de uso y amortizaciones</Link>}
-      {features.book&&<Link className="button button-secondary" href={href('contabilidad',{}, {tipo:'reports'})}>Resultados y rentabilidad</Link>}
-      <Link className="text-button" href={href('exportar')}>Exportar a Xubio</Link>
-    </div></section>}
-    <details className="panel occasional-tools">
-      <summary>Datos de la empresa y otras tareas <span className="muted">· {accounts.length} cuentas activas</span></summary>
-      <p className="muted text-sm mt-3">El plan de cuentas y los vencimientos habituales se configuran una vez. Usá las demás herramientas cuando correspondan.</p>
-      <div className="occasional-tool-links">{occasionalTools.filter(tool=>sectionAvailable(state,tool.section)&&!('tab' in tool&&['assets','reconciliation'].includes(tool.tab))).map(tool=><Link key={tool.title} className="text-button" href={href(tool.section,{},'tab' in tool?{tipo:tool.tab}:undefined)}><tool.icon size={17} aria-hidden="true"/>{tool.title}</Link>)}</div>
-      <Link className="text-button mt-3" href={href('control')}>Controles complementarios del mes</Link>
-    </details>
-  </>;
+export function CompanyHome(){
+ const {company,state,period,month,locale,href}=useWorkspace();if(!company)return null;
+ const features=availableFeatures(state),next=nextWork(state,company,month),vouchers=state.vouchers.filter(v=>v.company_id===company.id&&v.organization_id===company.organization_id&&v.period_id===period?.id),docs=state.documents.filter(d=>d.company_id===company.id&&d.organization_id===company.organization_id&&d.period_id===period?.id);
+ const reception=(direction:'purchase'|'sale')=>{const rows=vouchers.filter(v=>v.direction===direction),absent=state.tasks.some(t=>t.company_id===company.id&&t.organization_id===company.organization_id&&t.period_id===period?.id&&t.title===(direction==='sale'?'Recepción de comprobantes emitidos':'Recepción de comprobantes recibidos')&&t.status==='not_applicable');return rows.length?`${rows.length} comprobantes · ${rows.filter(v=>v.review_status!=='approved').length} por revisar`:absent?'Sin actividad declarado':'Pendiente de carga o declaración sin actividad';};
+ const extracts=docs.filter(d=>d.category==='Extractos bancarios').length,fiscalSaved=docs.some(d=>d.name===`sofia-${month}-papel-impositivo.csv`);
+ return <>
+ <Heading title={companyName(company)} description={`${monthLabel(month,locale)} · CUIT ${cuitLabel(company.cuit)}`} actions={<Link className="button button-secondary" href={href('datos')}>Datos de la empresa</Link>}/>
+ <section className="next-work"><div><span className="eyebrow">{period?.status==='closed'?'Consulta del período':'Por dónde seguir'}</span><h2>{next.label}</h2><p>{next.detail}</p></div><Link className="button button-primary" href={href(next.section,{},next.type?{tipo:next.type}:undefined)}>{next.label}<ChevronRight size={18}/></Link></section>
+ <div className="work-launch-grid" role="region" aria-label="Trabajo del mes">
+ <section className="panel work-launch-card"><div className="work-card-title"><span>01</span><SectionHeading title="Documentación" subtitle="Compras, ventas y resumen bancario."/></div><ul className="workflow-status">{([['Compras','compras',reception('purchase')],['Ventas','ventas',reception('sale')],['Banco','banco',extracts?`${extracts} extractos guardados`:'Pendiente de carga']] as const).map(([label,type,status])=><li key={type}><Link href={href('preparacion',{}, {tipo:type})}><strong>{label}</strong><span>{status}</span><ChevronRight size={16}/></Link></li>)}</ul><Link className="button button-secondary" href={href('preparacion')}>Comenzar preparación del mes</Link></section>
+ <section className="panel work-launch-card"><div className="work-card-title"><span>02</span><SectionHeading title="Impuestos" subtitle="IVA, IIBB Tucumán y TEM."/></div><p className="muted">{fiscalSaved?'Hay un papel guardado: abrilo para recuperar fuentes y verificar su revisión.':'Revisá los comprobantes y el banco para elaborar el papel de trabajo.'}</p><div className="work-card-actions"><Link className="button button-primary" href={href('impuestos')}>Abrir módulo impositivo</Link><Link className="text-button" href={href('impuestos',{}, {tipo:'control-iva'})}>Controlar Libro IVA y comprobantes</Link></div></section>
+ {features.book&&<section className="panel work-launch-card"><div className="work-card-title"><span>03</span><SectionHeading title="Contabilidad" subtitle="Separá las facturas de sus cobros y pagos."/></div><div className="work-shortcuts"><Link href={href('contabilidad',{}, {tipo:'cash'})}>Cobros, pagos y otros movimientos<ChevronRight size={16}/></Link><Link href={href('contabilidad',{}, {tipo:'accrual'})}>Devengar y pagar impuestos<ChevronRight size={16}/></Link><Link href={href('contabilidad',{}, {tipo:'reconciliation'})}>Conciliación bancaria<ChevronRight size={16}/></Link></div><Link className="button button-secondary" href={href('contabilidad',{}, {tipo:'journal'})}>Revisar asientos</Link></section>}
+ <section className="panel work-launch-card"><div className="work-card-title"><span>{features.book?'04':'03'}</span><SectionHeading title={features.book?'Revisión y exportación':'Revisión y cierre'} subtitle="Comprobá el trabajo del mes antes de finalizar."/></div><p className="muted">El checklist reúne los controles del período. El cierre y la presentación de las declaraciones requieren tu revisión.</p><div className="work-card-actions"><Link className="button button-secondary" href={href('cierre')}>Abrir cierre</Link>{features.book?<Link className="text-button" href={href('exportar')}>Exportar asientos confirmados a Xubio</Link>:<Link className="text-button" href={href('portal')}>Preparar documentación para ARCA</Link>}</div></section>
+ </div>
+ <section className="panel company-base"><SectionHeading title="Datos permanentes" subtitle="Se configuran una vez y se actualizan cuando cambian."/><div className="company-base-links"><Link href={href('cuentas')}><ListTree size={18}/>Plan de cuentas de Xubio</Link><Link href={href('cartera')}><Building2 size={18}/>Clientes y proveedores</Link><Link href={href('datos')}><ReceiptText size={18}/>Datos fiscales de la empresa</Link></div><dl className="company-dates"><div><dt>Inicio de actividades</dt><dd>{company.start_date?company.start_date.split('-').reverse().join('/'):'Sin definir'}</dd></div><div><dt>Cierre de ejercicio</dt><dd>{company.fiscal_year_end?`${company.fiscal_year_end.slice(3)}/${company.fiscal_year_end.slice(0,2)}`:'Sin definir'}</dd></div></dl></section>
+ {features.book&&<details className="panel"><summary>Bienes de uso e informes</summary><div className="company-base-links mt-3"><Link href={href('contabilidad',{}, {tipo:'assets'})}>Bienes de uso y amortizaciones</Link><Link href={href('contabilidad',{}, {tipo:'reports'})}>Resultados y rentabilidad</Link><Link href={href('contabilidad',{}, {tipo:'books'})}>Diario, Mayor y Sumas y Saldos</Link></div></details>}
+ </>;
 }
 
 export function CompanyDashboard({ report = false }: { report?: boolean }) {

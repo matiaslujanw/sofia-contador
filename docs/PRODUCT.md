@@ -1,8 +1,20 @@
 # Producto
 
-Sofía acompaña el trabajo contable previo a la registración definitiva en Xubio. La primera usuaria administra contabilidades de varias empresas argentinas. El recorrido inicial consiste en crear un cliente y su período, incorporar comprobantes y respaldos, revisar imputaciones y completar el cierre.
+Sofía es el espacio de trabajo del estudio para llevar documentación, impuestos y contabilidad por empresa y período. La contadora revisa los datos y exporta a Xubio los asientos confirmados cuando el libro está disponible. La comparación histórica con Xubio es opcional; no es el centro del recorrido. La presentación de declaraciones continúa bajo revisión profesional en los organismos.
 
-## Primera entrega
+## Recorrido vigente: rediseño del espacio de trabajo
+
+El reinicio pedido corresponde a pantallas y funcionamiento, conservando empresas y registros. El inicio muestra Tus empresas y permite buscarlas. Al entrar en una empresa, el espacio sugiere la próxima tarea sin registrar ni aprobar operaciones automáticamente.
+
+- **Datos permanentes:** plan de Xubio, directorio y datos fiscales; inicio de actividades y cierre de ejercicio.
+- **Documentación:** compras → ventas → banco, con confirmación de importaciones, carga manual, originales y declaración sin actividad reversible.
+- **Impuestos:** papeles de trabajo, control Libro IVA/comprobantes y preparación documental para los organismos.
+- **Contabilidad:** cuentas corrientes, cobros/pagos, devengamientos, asientos, conciliación e informes, según disponibilidad del libro existente.
+- **Revisión:** checklist y cierre, con acceso a exportación de asientos confirmados para Xubio. Los controles y permisos existentes siguen vigentes.
+
+La navegación mensual permanece visible en iPad y conserva empresa y mes. Las funciones avanzadas se consultan bajo demanda. Las entregas anteriores se conservan debajo como historial; el circuito actual se detalla en SIMPLE_MONTHLY_WORKFLOW.md. Este rediseño no activa liquidaciones no desarrolladas ni certifica aceptación remota en Xubio o ARCA.
+
+## Historial de entregas
 
 - Vista del estudio con avance por empresa, tareas, respaldos pendientes, calendario y actividad reciente.
 - Perfil fiscal de la empresa, períodos mensuales y checklist editable con copia de definiciones del período anterior.
